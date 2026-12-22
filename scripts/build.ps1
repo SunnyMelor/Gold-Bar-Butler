@@ -1,5 +1,5 @@
 ﻿# 构建金条管家（Windows x64）
-# 需要 Go 1.26+；推荐使用验证过的 Go 1.27.5。
+# 需要 Go 1.27.5+（与 go.mod 一致）；推荐使用验证过的 Go 1.27.5。
 # rsrc.syso 已预先放好在项目根目录，普通构建不需要重新生成图标资源。
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -11,7 +11,7 @@ try {
     } elseif (Test-Path (Join-Path $root '.tools\go\bin\go.exe')) {
         $goExe = Join-Path $root '.tools\go\bin\go.exe'
     } else {
-        throw '找不到 go。请先安装 Go 1.26+ 并加入 PATH，或在 .tools\go 放置便携工具链。'
+        throw '找不到 go。请先安装 Go 1.27.5+ 并加入 PATH，或在 .tools\go 放置便携工具链。'
     }
     Write-Host "使用 Go: $goExe"
     & $goExe test -count=1 ./...
