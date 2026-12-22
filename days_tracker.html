@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>try{var t=localStorage.getItem('gb_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+  <title>金条管家 v1.4 - 萌芽计划</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/days-tracker.css">
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/assets/ui-refresh.css">
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <img class="brand__logo" src="/assets/logo.svg" alt="金条管家">
+        <span class="brand__text"><strong>金条管家</strong><small>JINTIAO MANAGER</small></span>
+      </a>
+      <nav class="side-nav" id="app-nav" aria-label="主导航"></nav>
+      <div class="sidebar__foot">
+        <div class="service-pill" id="servicePill"><span class="dot"></span><span id="serviceText">本地服务运行中</span></div>
+        <div class="sidebar__meta">v1.4 · 本地数据 · 离线可用</div>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">SPROUT PLAN</p>
+          <h1 class="page-title">萌芽计划</h1>
+          <p class="page-sub">为角色记录拜师起始日，按北京时间 03:00 分日，从第 0 天开始追踪到第 14 天目标。</p>
+        </div>
+        <div class="page-head__actions">
+          <button type="button" class="btn btn-outline" id="refreshBtn">
+            <span data-icon="refresh"></span>刷新数据
+          </button>
+        </div>
+      </header>
+
+      <section class="kpi-grid tracker-kpis" aria-label="萌芽计划概览">
+        <div class="kpi">
+          <div class="kpi__icon gold"><span data-icon="sprout"></span></div>
+          <div class="grow">
+            <div class="kpi__label">追踪条目</div>
+            <div class="kpi__value" id="kpiTotal">—</div>
+            <div class="kpi__hint" id="kpiTotalHint">按北京时间 03:00 分日</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+        <div class="kpi">
+          <div class="kpi__icon amber"><span data-icon="clock"></span></div>
+          <div class="grow">
+            <div class="kpi__label">即将到期</div>
+            <div class="kpi__value" id="kpiNear">—</div>
+            <div class="kpi__hint" id="kpiNearHint">距第 14 天剩 1–3 天</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+        <div class="kpi">
+          <div class="kpi__icon green"><span data-icon="checkCircle"></span></div>
+          <div class="grow">
+            <div class="kpi__label">已达成</div>
+            <div class="kpi__value" id="kpiDone">—</div>
+            <div class="kpi__hint" id="kpiDoneHint">第 14 天及以上达成</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+        <div class="kpi">
+          <div class="kpi__icon indigo"><span data-icon="zap"></span></div>
+          <div class="grow">
+            <div class="kpi__label">进行中</div>
+            <div class="kpi__value" id="kpiActive">—</div>
+            <div class="kpi__hint" id="kpiActiveHint">第 0–10 天 · 距目标 4 天以上</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <section class="card days-form-card" id="entryFormCard" aria-labelledby="entryFormTitle">
+        <div class="form-card__head">
+          <span class="head-icon head-icon--gold" data-icon="sprout"></span>
+          <div class="grow">
+            <p class="eyebrow form-eyebrow" id="formModeEyebrow">NEW TRACK</p>
+            <h2 class="form-card__title" id="entryFormTitle">添加追踪</h2>
+            <p class="form-card__sub" id="entryFormSub">记录角色与起始日，系统会自动计算当前天数和距离第 14 天的进度。</p>
+          </div>
+        </div>
+
+        <div class="editing-chip hidden" id="editingChip">
+          <span>正在编辑：<strong id="editingName"></strong></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="cancelEditBtn">
+            <span data-icon="x"></span>取消编辑
+          </button>
+        </div>
+
+        <form id="entryForm" novalidate>
+          <div class="form-grid">
+            <div class="field field--name">
+              <label class="field-label" for="accountName">角色名称 <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" class="input" id="accountName" name="account_name" maxlength="60" required autocomplete="off" placeholder="例如：角色名" aria-describedby="accountNameError accountNameHint">
+              <p class="field-hint hidden" id="accountNameHint">编辑记录时角色名称不可修改；如需更名，请删除后重新添加。</p>
+              <p class="field-error" id="accountNameError" role="alert" hidden></p>
+            </div>
+            <div class="field field--date">
+              <label class="field-label" for="startDate">起始日期（第 0 天） <span class="req" aria-hidden="true">*</span></label>
+              <div class="date-row">
+                <input type="date" class="input" id="startDate" name="start_date" required aria-describedby="startDateError">
+                <button type="button" class="btn btn-outline btn-sm btn-today" id="setTodayBtn" title="按北京时间 03:00 分日，把起始日设为当前生效日">
+                  <span data-icon="calendar"></span>设为今日
+                </button>
+              </div>
+              <p class="field-error" id="startDateError" role="alert" hidden></p>
+            </div>
+            <div class="field field--notes">
+              <label class="field-label" for="notes">备注 <span class="optional">选填</span></label>
+              <textarea class="textarea" id="notes" name="notes" rows="2" maxlength="200" placeholder="例如：拜师日，目标是 14 天内完成引导"></textarea>
+              <div class="field-meta"><span>同一角色重复添加会更新已有记录</span><span id="notesCount">0 / 200</span></div>
+            </div>
+          </div>
+
+          <div class="day-preview" id="dayPreview" aria-live="polite">
+            <div class="day-preview__metric"><span>当前第几天</span><strong id="previewDay">第 0 天</strong></div>
+            <div class="day-preview__metric"><span>距第 14 天还有</span><strong id="previewLeft">14 天</strong></div>
+            <span class="badge badge--indigo day-preview__badge" id="previewStatus">进行中</span>
+            <span class="day-preview__note" id="previewNote">起始日为第 0 天，第 14 天达成目标。</span>
+          </div>
+
+          <div class="form-actions">
+            <p class="form-footnote">
+              <span data-icon="info"></span>
+              <span>天数按北京时间 03:00 分日：03:00 前仍算前一天；起始日算第 0 天，第 14 天达成目标。</span>
+            </p>
+            <button type="submit" class="btn btn-primary form-submit" id="submitEntryBtn">
+              <span data-icon="sprout"></span><span id="submitEntryText">添加追踪</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="days-list-section" aria-labelledby="listTitle">
+        <div class="list-head list-head--days">
+          <div class="list-head__title-wrap">
+            <div class="list-head__title">
+              <span class="head-icon" data-icon="list"></span>
+              <h2 id="listTitle">追踪列表</h2>
+              <span class="soft-count" id="listCount" aria-live="polite">—</span>
+            </div>
+            <p class="list-head__sub">起始日为第 0 天 · 第 14 天达成目标 · 第 11–13 天为即将到期</p>
+          </div>
+          <div class="list-controls">
+            <label class="field-label list-controls__label" for="sortSelect">排序</label>
+            <select id="sortSelect" class="select sort-select" aria-label="排序方式">
+              <option value="daysLeft_asc">剩余天数：从少到多</option>
+              <option value="daysLeft_desc">剩余天数：从多到少</option>
+              <option value="currentDay_asc">当前天数：从少到多</option>
+              <option value="currentDay_desc">当前天数：从多到少</option>
+              <option value="name_asc">角色名称：A → Z</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="inline-alert" id="inlineAlert" role="alert" hidden></div>
+
+        <div id="listArea">
+          <div class="card"><div class="loading-panel">正在加载追踪记录…</div></div>
+        </div>
+      </section>
+
+      <p class="footer-note">
+        <span>所有追踪记录保存在本地数据库，不联网、不上传。</span>
+        <span>「设为今日」会把起始日重置为当前生效日（第 0 天），并重新计算全部天数。</span>
+      </p>
+    </main>
+  </div>
+
+  <div id="toast-root" class="toast-wrap"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/app.js"></script>
+  <script src="/assets/days-tracker.js"></script>
+</body>
+</html>

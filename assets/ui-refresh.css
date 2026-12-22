@@ -1,0 +1,197 @@
+/* 金条管家 · UI refresh (2026-12-22)
+   ---------------------------------------------------------------------------
+   Palette source — Happy Hues 两张色卡：
+     light: #fffffe / #2b2c34 / #6246ea / #d1d1e9 / #e45858
+     dark : #16161a / #fffffe / #94a1b2 / #7f5af0 / #72757e / #2cb67d
+   Component language — shadcn/ui (https://ui.shadcn.com/):
+     flat surfaces, quiet 1px borders, restrained shadows, consistent focus
+     rings, compact radius scale, clear primary / outline / ghost variants.
+   Loaded after theme.css on every page so the common rules below win over
+   both the light base and the dark overrides without rewriting every page.
+   --------------------------------------------------------------------------- */
+
+/* ---------- 1. Adaptive layout ---------- */
+/* 宽屏不再被 max-width:1580px 截断，主面板用满整个窗口，右边不再留大块空白 */
+.app-main {
+    max-width: none;
+    margin-left: var(--sidebar-w);
+    padding: clamp(18px, 2.2vw, 34px) clamp(16px, 2.2vw, 40px) 44px;
+}
+.page-head { flex-wrap: wrap; }
+.page-head > div:first-child { min-width: 0; }
+.page-head__actions { flex: 0 1 auto; min-width: 0; }
+.card, .toolbar, .kpi { min-width: 0; }
+.table-scroll { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+@media (min-width: 921px) {
+    .page-head > div:first-child { flex: 1 1 320px; }
+}
+@media (min-width: 1900px) {
+    .kpi-grid { gap: 18px; }
+    .kpi { padding: 20px 22px; }
+    .kpi__value { font-size: 26px; }
+    .kpi__hint { font-size: 12px; }
+}
+@media (max-width: 1180px) {
+    .page-head__actions { width: 100%; justify-content: flex-start; padding-top: 0; }
+}
+@media (max-width: 920px) {
+    .app-main { margin-left: 0; padding: 18px 16px 34px; }
+    .side-nav { scrollbar-width: none; }
+    .side-nav::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 560px) {
+    .search-box { flex: 1 1 100%; max-width: none; min-width: 0; }
+    .toolbar .grow { display: none; }
+    .toolbar__sep { display: none; }
+    .toolbar > .btn { flex: 1 1 auto; }
+    .toolbar > .segmented { flex: 1 1 auto; }
+}
+@media (max-width: 380px) {
+    .kpi-grid { grid-template-columns: 1fr; gap: 9px; }
+    .kpi { padding: 12px 13px; }
+    .kpi__value { font-size: 21px; }
+    .toolbar > .btn, .toolbar > .segmented { flex-basis: 100%; }
+}
+
+/* ---------- 2. Typography & tables ---------- */
+html[data-theme] .page-title,
+html[data-theme] .kpi__value,
+html[data-theme] .cell-account__name,
+html[data-theme] .gold-value,
+html[data-theme] .modal__title,
+html[data-theme] .section-head h2,
+html[data-theme] .list-head__title h2,
+html[data-theme] .group-card__title h2,
+html[data-theme] .tracker-name,
+html[data-theme] .manual-card__title strong { color: var(--heading); }
+
+html[data-theme] .data-table th {
+    color: var(--muted);
+    background: var(--table-head);
+    border-bottom-color: var(--border);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+html[data-theme] .data-table td { border-bottom-color: var(--border); }
+html[data-theme] .data-table tbody tr:hover { background: var(--row-hover); }
+html[data-theme] .table-foot { background: var(--surface-soft); border-top-color: var(--border); color: var(--muted); }
+html[data-theme] .list-head { background: var(--surface); border-bottom-color: var(--border); }
+html[data-theme] .history-foot { background: var(--surface-soft); border-top-color: var(--border); }
+html[data-theme] .history-table .cell-account__name { color: var(--heading); }
+html[data-theme] .history-table tbody tr { border-bottom-color: var(--border); }
+html[data-theme] .qty-exact,
+html[data-theme] .dt-rel,
+html[data-theme] .soft-count,
+html[data-theme] .history-foot__info { color: var(--muted); }
+
+/* ---------- 3. shadcn/ui-inspired surfaces & controls ---------- */
+html[data-theme] .card,
+html[data-theme] .kpi {
+    background: var(--surface);
+    border-color: var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-xs);
+}
+html[data-theme] .kpi--link:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+
+html[data-theme] .btn { border-radius: 8px; font-weight: 600; box-shadow: none; }
+html[data-theme] .btn-primary,
+html[data-theme] .btn-gold {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 1px 2px rgba(22, 22, 26, 0.12);
+}
+html[data-theme] .btn-primary:hover,
+html[data-theme] .btn-gold:hover {
+    background: var(--primary-600);
+    border-color: var(--primary-600);
+}
+html[data-theme] .btn-outline {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    color: var(--text-2);
+    box-shadow: none;
+}
+html[data-theme] .btn-outline:hover { background: var(--surface-hover); border-color: var(--border-strong); color: var(--text); }
+html[data-theme] .btn-ghost { color: var(--text-2); }
+html[data-theme] .btn-ghost:hover { background: var(--surface-hover); color: var(--text); }
+html[data-theme] .icon-btn { color: var(--muted); }
+html[data-theme] .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+
+html[data-theme] .input,
+html[data-theme] .select,
+html[data-theme] .textarea {
+    background: var(--input-bg);
+    border-color: var(--border-strong);
+    border-radius: 8px;
+    color: var(--text);
+}
+html[data-theme] .input:hover,
+html[data-theme] .select:hover,
+html[data-theme] .textarea:hover { border-color: var(--primary); }
+html[data-theme] .input:focus,
+html[data-theme] .select:focus,
+html[data-theme] .textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+html[data-theme] .input::placeholder,
+html[data-theme] .textarea::placeholder { color: var(--muted); opacity: 0.78; }
+html[data-theme] .select option { background: var(--surface); color: var(--text); }
+html[data-theme] .segmented { background: var(--surface-soft); border-color: var(--border); }
+html[data-theme] .segmented button.is-active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-xs); }
+html[data-theme="dark"] .segmented button.is-active { background: var(--surface-hover); }
+
+html[data-theme] .task-chip { border-radius: 9px; box-shadow: none; background: var(--surface); }
+html[data-theme] .task-chip.is-complete {
+    background: var(--success-soft);
+    border-color: color-mix(in srgb, var(--success) 38%, transparent);
+}
+html[data-theme] .badge { border-radius: 6px; font-weight: 600; }
+html[data-theme] .progress { background: var(--track); }
+html[data-theme] .group-progress__value { flex: 0 0 auto; min-width: 44px; }
+html[data-theme] .combo-panel,
+html[data-theme] .folder-bar,
+html[data-theme] .filter-card,
+html[data-theme] .history-list-card,
+html[data-theme] .form-card,
+html[data-theme] .manual-section,
+html[data-theme] .side-card { border-color: var(--border); }
+
+html[data-theme] .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-md);
+}
+html[data-theme] .modal-backdrop { background: rgba(22, 22, 26, 0.55); }
+html[data-theme] .toast {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-md);
+}
+html[data-theme] .toast--success svg { color: var(--success); }
+html[data-theme] .toast--error svg { color: var(--danger); }
+html[data-theme] .toast--warning svg { color: var(--warning); }
+html[data-theme] .toast--info svg { color: var(--primary); }
+html[data-theme] .code-chip { background: var(--surface-soft); border-color: var(--border); color: var(--text-2); }
+html[data-theme] .empty-state__icon { background: var(--primary-soft); border-color: var(--border); color: var(--primary); }
+html[data-theme] .kpi__icon.amber { background: var(--primary-soft); color: var(--primary); }
+
+/* ---------- 4. Sidebar states using tokens (light/dark aware) ---------- */
+html[data-theme] .side-link.is-active { color: var(--sidebar-active-fg); background: var(--sidebar-active-bg); box-shadow: none; }
+html[data-theme] .side-link.is-active::before { display: none; }
+html[data-theme] .side-link.is-active svg { color: var(--sidebar-accent); opacity: 1; }
+html[data-theme="dark"] .folder-manage { color: var(--gold); }
+
+/* ---------- 5. Small-screen safety for dense rows ---------- */
+@media (max-width: 760px) {
+    .account-row .notes-input { min-width: 120px; }
+    .folder-head { flex-wrap: wrap; row-gap: 0; }
+    .folder-stats { margin-left: auto; }
+}
+@media (max-width: 480px) {
+    .page-head__actions { gap: 6px; }
+    .page-head__actions .btn { padding-left: 10px; padding-right: 10px; }
+    .sync-chip { padding: 0 9px; }
+}

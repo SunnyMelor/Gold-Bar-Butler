@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>try{var t=localStorage.getItem('gb_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+  <title>金条管家 v1.4 - 历史记录</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/history.css">
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/assets/ui-refresh.css">
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <img class="brand__logo" src="/assets/logo.svg" alt="金条管家">
+        <span class="brand__text"><strong>金条管家</strong><small>JINTIAO MANAGER</small></span>
+      </a>
+      <nav class="side-nav" id="app-nav" aria-label="主导航"></nav>
+      <div class="sidebar__foot">
+        <div class="service-pill" id="servicePill"><span class="dot"></span><span id="serviceText">本地服务运行中</span></div>
+        <div class="sidebar__meta">v1.4 · 本地数据 · 离线可用</div>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">RECORDS</p>
+          <h1 class="page-title">历史记录</h1>
+          <p class="page-sub">回看每一次金条数量变动，可按角色与记录日期筛选，快速定位某一天的明细。</p>
+        </div>
+        <div class="page-head__actions">
+          <button type="button" class="btn btn-outline" id="refreshBtn" aria-label="刷新历史记录">
+            <span data-icon="refresh"></span>刷新数据
+          </button>
+        </div>
+      </header>
+
+      <section class="kpi-grid history-kpis" aria-label="历史记录概览">
+        <div class="kpi">
+          <div class="kpi__icon indigo"><span data-icon="list"></span></div>
+          <div class="grow">
+            <div class="kpi__label">总记录数</div>
+            <div class="kpi__value" id="kpiAll">—</div>
+            <div class="kpi__hint">全部角色的历史金条变动</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+        <div class="kpi">
+          <div class="kpi__icon gold"><span data-icon="search"></span></div>
+          <div class="grow">
+            <div class="kpi__label">当前筛选结果</div>
+            <div class="kpi__value" id="kpiFiltered">—</div>
+            <div class="kpi__hint" id="kpiFilteredHint">当前未启用筛选</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+        <div class="kpi">
+          <div class="kpi__icon green"><span data-icon="history"></span></div>
+          <div class="grow">
+            <div class="kpi__label">当前页</div>
+            <div class="kpi__value" id="kpiPage">—</div>
+            <div class="kpi__hint" id="kpiPageHint">每页 20 条</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+        <div class="kpi">
+          <div class="kpi__icon amber"><span data-icon="calendar"></span></div>
+          <div class="grow">
+            <div class="kpi__label">筛选条件</div>
+            <div class="kpi__value" id="kpiFilters">0 项</div>
+            <div class="kpi__hint" id="kpiFiltersHint">全部角色 · 全部日期</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <section class="card filter-card" aria-label="筛选历史记录">
+        <div class="filter-bar">
+          <div class="filter-field filter-field--account">
+            <label class="field-label" for="accountFilter">角色</label>
+            <select id="accountFilter" class="select" autocomplete="off">
+              <option value="">全部角色</option>
+            </select>
+          </div>
+          <div class="filter-field filter-field--date">
+            <label class="field-label" for="dateFilter">记录日期</label>
+            <input type="date" id="dateFilter" class="input" autocomplete="off">
+          </div>
+          <div class="filter-actions">
+            <button type="button" class="btn btn-ghost" id="clearFilters" disabled>
+              <span data-icon="x"></span>清除筛选
+            </button>
+          </div>
+          <div class="filter-hint">
+            <span data-icon="info"></span>
+            <span>修改筛选后自动刷新 · 按记录时间倒序</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card history-list-card" id="historyCard" aria-label="历史记录列表">
+        <div class="list-head">
+          <div class="list-head__title">
+            <span class="head-icon" data-icon="list"></span>
+            <h2>变动明细</h2>
+          </div>
+          <span class="soft-count" id="listCount" aria-live="polite">正在加载…</span>
+        </div>
+
+        <div id="listArea">
+          <div class="table-scroll">
+            <table class="data-table history-table" aria-label="历史记录明细">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-account">角色名称</th>
+                  <th scope="col" class="col-qty">金条数量</th>
+                  <th scope="col" class="col-change">变动</th>
+                  <th scope="col" class="col-time">记录时间</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+          <div class="table-foot history-foot">
+            <div class="history-foot__info" id="pageInfo" aria-live="polite">正在加载…</div>
+            <div class="pager" role="group" aria-label="分页">
+              <button type="button" class="btn btn-outline btn-sm pager__btn" id="prevBtn" disabled>
+                <span class="icon-back" data-icon="arrowRight"></span>上一页
+              </button>
+              <span class="pager__now" id="pageNow">第 1 页</span>
+              <button type="button" class="btn btn-outline btn-sm pager__btn" id="nextBtn" disabled>
+                下一页<span data-icon="arrowRight"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="statePanel" class="hidden" aria-live="polite"></div>
+      </section>
+
+      <p class="footer-note">
+        <span>记录由每次识别到的金条数量自动写入本地数据库。</span>
+        <span>筛选仅影响当前列表，不会修改任何数据。</span>
+      </p>
+    </main>
+  </div>
+
+  <div id="toast-root" class="toast-wrap"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/app.js"></script>
+  <script src="/assets/history.js"></script>
+</body>
+</html>

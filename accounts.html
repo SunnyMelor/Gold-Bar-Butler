@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>try{var t=localStorage.getItem('gb_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+    <title>金条管家 v1.4 - 角色列表</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <link rel="stylesheet" href="/assets/accounts.css">
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/assets/ui-refresh.css">
+</head>
+<body class="app-body">
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="/">
+                <img class="brand__logo" src="/assets/logo.svg" alt="金条管家">
+                <span class="brand__text"><strong>金条管家</strong><small>JINTIAO MANAGER</small></span>
+            </a>
+            <nav class="side-nav" id="app-nav" aria-label="主导航"></nav>
+            <div class="sidebar__foot">
+                <div class="service-pill" id="servicePill"><span class="dot"></span><span id="serviceText">本地服务运行中</span></div>
+                <div class="sidebar__meta">v1.4 · 本地数据 · 离线可用</div>
+            </div>
+        </aside>
+
+        <main class="app-main">
+            <header class="page-head">
+                <div>
+                    <p class="eyebrow">ROSTER</p>
+                    <h1 class="page-title">角色列表</h1>
+                    <p class="page-sub" id="pageSubtitle">正在读取角色数据…</p>
+                </div>
+                <div class="page-head__actions">
+                    <button type="button" class="btn btn-outline" id="lookupServerBtn" data-server-lookup title="输入角色和服务器，查询所属合成大区"><span data-icon="search"></span><span>查询区服</span></button>
+                    <button type="button" class="btn btn-outline" id="mergeListBtn" data-server-directory title="查看明日之后经典服合区名单"><span data-icon="server"></span><span>合区名单</span></button>
+                    <span class="sync-chip" id="syncChip"><span class="live-dot"></span><span id="lastSync">正在同步…</span></span>
+                    <button type="button" class="btn btn-outline" id="refreshBtn" title="立即刷新数据"><span data-icon="refresh"></span><span>刷新</span></button>
+                    <button type="button" class="btn btn-primary" id="exportBtn" title="导出 CSV 到 downloads 目录">导出数据</button>
+                </div>
+            </header>
+
+            <div class="card toolbar" role="toolbar" aria-label="列表操作">
+                <div class="search-box">
+                    <span data-icon="search"></span>
+                    <input class="input" id="searchInput" type="search" placeholder="搜索角色、服务器或账号…" autocomplete="off" aria-label="搜索角色、服务器或账号">
+                </div>
+                <div class="segmented" id="viewToggle" role="group" aria-label="列表视图">
+                    <button type="button" data-view="compact" class="is-active">精简视图</button>
+                    <button type="button" data-view="full">任务明细</button>
+                </div>
+                <div class="grow"></div>
+                <button type="button" class="btn btn-gold" id="completeAllBtn" title="为所有活动角色一键完成本周周常任务">
+                    <span data-icon="zap"></span><span id="completeAllLabel">一键完成周常</span>
+                </button>
+                <span class="toolbar__sep" aria-hidden="true"></span>
+                <button type="button" class="btn btn-ghost" id="resetChangeBtn" title="将“变化”统计重新归零，不删除历史记录">重置变化</button>
+            </div>
+
+            <div class="task-strip" id="taskStrip" aria-label="本周任务完成概览"></div>
+
+            <div class="folder-bar hidden" id="folderBar" aria-label="角色文件夹">
+                <div class="folder-bar__info">
+                    <span class="folder-bar__icon" data-icon="folder"></span>
+                    <span class="folder-bar__title">角色文件夹</span>
+                    <span class="folder-bar__summary" id="folderSummary">按服务器自动分组</span>
+                </div>
+                <div class="folder-bar__actions">
+                    <button type="button" class="btn btn-ghost btn-sm" id="expandAllBtn" title="展开所有文件夹">展开全部</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="collapseAllBtn" title="折叠所有文件夹">折叠全部</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="newFolderBtn"><span data-icon="plus"></span>新建文件夹</button>
+                </div>
+            </div>
+
+            <section class="card table-card" id="tableCard" aria-label="角色列表">
+                <div class="table-scroll" id="tableScroll">
+                    <table class="data-table" id="accountTable">
+                        <thead id="tableHead"></thead>
+                        <tbody id="tableBody">
+                            <tr><td colspan="4"><div class="table-loading"><div class="skeleton" style="height:48px;margin-bottom:8px"></div><div class="skeleton" style="height:48px;margin-bottom:8px"></div><div class="skeleton" style="height:48px"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-foot">
+                    <span id="tableCount">正在加载…</span>
+                    <button type="button" class="auto-reset-chip" id="autoResetLogBtn" title="查看自动复位日志">
+                        <span data-icon="clock"></span>
+                        <span id="autoResetInfo">每周日凌晨 3 点自动复位周常任务</span>
+                        <span class="auto-reset-chip__more">查看日志</span>
+                    </button>
+                </div>
+            </section>
+
+            <div class="footer-note">
+                <span><span data-icon="info"></span> 聚焦游戏窗口后按 <span class="code-chip">F9</span> 识别金条；识别成功即自动刷新本页角色列表。</span>
+                <span>数据保存在本机 <span class="code-chip">records.db</span></span>
+            </div>
+        </main>
+    </div>
+
+    <!-- 导出进度 -->
+    <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+        <div class="modal">
+            <div class="modal__head">
+                <div class="modal__icon is-gold" data-icon="download"></div>
+                <div>
+                    <h3 class="modal__title" id="exportTitle">正在导出数据</h3>
+                    <p class="modal__desc" id="exportMsg">正在准备 CSV 文件…</p>
+                </div>
+            </div>
+            <div class="modal__body">
+                <div class="progress" aria-hidden="true"><i id="exportBar"></i></div>
+                <div class="export-progress-meta"><span>UTF-8 BOM · 可在 Excel 中直接打开</span><span id="exportPercent">0%</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自动复位日志 -->
+    <div class="modal-backdrop" id="autoResetModal" role="dialog" aria-modal="true" aria-labelledby="autoResetTitle">
+        <div class="modal modal-lg">
+            <div class="modal__head">
+                <div class="modal__icon"><span data-icon="history"></span></div>
+                <div>
+                    <h3 class="modal__title" id="autoResetTitle">自动复位日志</h3>
+                    <p class="modal__desc">记录最近 10 次每周日 03:00 的周常任务复位。</p>
+                </div>
+            </div>
+            <div class="modal__body" id="autoResetBody"></div>
+            <div class="modal__foot"><button type="button" class="btn btn-outline" data-close-modal="autoResetModal">关闭</button></div>
+        </div>
+    </div>
+
+    <!-- 手动文件夹 / 加入角色 -->
+    <div class="modal-backdrop" id="folderModal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
+        <div class="modal folder-modal">
+            <div class="modal__head">
+                <div class="modal__icon is-gold" data-icon="folder"></div>
+                <div class="grow">
+                    <h3 class="modal__title" id="folderModalTitle">把角色放进文件夹</h3>
+                    <p class="modal__desc" id="folderModalDesc">选择已有文件夹，或在下面新建一个；移出后会按服务器自动归类。</p>
+                </div>
+            </div>
+            <div class="modal__body">
+                <div class="folder-who hidden" id="folderWho"></div>
+                <div class="folder-field" id="folderChoicesField">
+                    <div class="field-label">选择文件夹</div>
+                    <div class="folder-choices" id="folderChoices" role="radiogroup" aria-label="选择文件夹"></div>
+                </div>
+                <div class="folder-field">
+                    <label class="field-label" for="newFolderName">新建文件夹</label>
+                    <div class="folder-new-row">
+                        <input class="input" id="newFolderName" type="text" maxlength="40" placeholder="输入文件夹名称…" autocomplete="off">
+                        <button type="button" class="btn btn-outline" id="newFolderCreateBtn">新建并加入</button>
+                    </div>
+                    <p class="folder-hint">同一个角色只在一个手动文件夹里；同一服务器未手动归类的角色会自动折叠到服务器文件夹。</p>
+                    <p class="folder-error" id="folderError" role="alert" hidden></p>
+                </div>
+            </div>
+            <div class="modal__foot">
+                <button type="button" class="btn btn-ghost" data-close-modal="folderModal">取消</button>
+                <button type="button" class="btn btn-primary" id="folderSaveBtn">移入所选文件夹</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-root" class="toast-wrap"></div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/assets/server-merges.js"></script>
+    <script src="/assets/app.js"></script>
+    <script src="/assets/accounts.js"></script>
+</body>
+</html>

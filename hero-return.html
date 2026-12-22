@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>try{var t=localStorage.getItem('gb_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+    <title>金条管家 v1.4 - 英雄回归</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <link rel="stylesheet" href="/assets/hero-return.css">
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/assets/ui-refresh.css">
+</head>
+<body class="app-body">
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="/">
+                <img class="brand__logo" src="/assets/logo.svg" alt="金条管家">
+                <span class="brand__text"><strong>金条管家</strong><small>JINTIAO MANAGER</small></span>
+            </a>
+            <nav class="side-nav" id="app-nav" aria-label="主导航"></nav>
+            <div class="sidebar__foot">
+                <div class="service-pill" id="servicePill"><span class="dot"></span><span id="serviceText">本地服务运行中</span></div>
+                <div class="sidebar__meta">v1.4 · 本地数据 · 离线可用</div>
+            </div>
+        </aside>
+
+        <main class="app-main">
+            <header class="page-head">
+                <div>
+                    <p class="eyebrow">HERO RETURN</p>
+                    <h1 class="page-title">英雄回归</h1>
+                    <p class="page-sub">英雄回归的唯一入口：在本页开始卡回归、查看 15 天离线进度与满 15 天提醒、记录回归后的 7 天双倍窗口，并跟进 3+3+6 双倍周积分计划。</p>
+                </div>
+                <div class="page-head__actions">
+                    <a class="btn btn-primary" id="startHeroJumpBtn" href="#startHeroSection" data-jump-start title="定位到开始卡回归">
+                        <span data-icon="plus"></span><span>开始卡回归</span>
+                    </a>
+                    <button type="button" class="btn btn-outline" id="heroMergeListBtn" data-server-directory title="查看明日之后经典服合区名单"><span data-icon="server"></span><span>合区名单</span></button>
+                    <span class="sync-chip" id="syncChip"><span class="live-dot"></span><span id="lastSync">正在同步…</span></span>
+                    <button type="button" class="btn btn-outline" id="refreshBtn" title="立即刷新英雄回归数据">
+                        <span data-icon="refresh"></span><span>刷新</span>
+                    </button>
+                </div>
+            </header>
+
+            <section class="kpi-grid" aria-label="英雄回归概览">
+                <div class="kpi manual-kpi manual-kpi--counting">
+                    <div class="kpi__icon amber" data-icon="heart"></div>
+                    <div class="grow">
+                        <div class="kpi__label">卡回归中</div>
+                        <div class="kpi__value" id="kpiCounting">—</div>
+                        <div class="kpi__hint" id="kpiCountingHint">请勿登录这些角色</div>
+                    </div>
+                    <span class="kpi__spark"></span>
+                </div>
+                <div class="kpi manual-kpi manual-kpi--ready">
+                    <div class="kpi__icon green" data-icon="checkCircle"></div>
+                    <div class="grow">
+                        <div class="kpi__label">已满 15 天</div>
+                        <div class="kpi__value" id="kpiReady">—</div>
+                        <div class="kpi__hint" id="kpiReadyHint">可登录激活 · 回归持续 7 天</div>
+                    </div>
+                    <span class="kpi__spark"></span>
+                </div>
+                <a class="kpi kpi--link manual-kpi manual-kpi--combo" id="kpiComboLink" href="#comboPanel" title="展开并查看 3+3+6 双倍周积分计划">
+                    <div class="kpi__icon indigo" data-icon="zap"></div>
+                    <div class="grow">
+                        <div class="kpi__label">3+3+6 计划</div>
+                        <div class="kpi__value" id="kpiCombo">—</div>
+                        <div class="kpi__hint" id="kpiComboHint">完成周常后自动计入</div>
+                    </div>
+                    <span class="kpi__arrow" data-icon="arrowRight"></span>
+                    <span class="kpi__spark"></span>
+                </a>
+                <div class="kpi manual-kpi manual-kpi--total">
+                    <div class="kpi__icon gold" data-icon="users"></div>
+                    <div class="grow">
+                        <div class="kpi__label">参与追踪</div>
+                        <div class="kpi__value" id="kpiTotal">—</div>
+                        <div class="kpi__hint">离线 15 天 + 回归 7 天 · 全部在本页开始</div>
+                    </div>
+                    <span class="kpi__spark"></span>
+                </div>
+            </section>
+
+            <div id="heroError" class="card hidden">
+                <div class="empty-state">
+                    <div class="empty-state__icon" data-icon="alert"></div>
+                    <h3>英雄回归数据加载失败</h3>
+                    <p id="heroErrorMsg">请确认本地服务正在运行。</p>
+                    <p class="hero-empty__actions"><button type="button" class="btn btn-primary" id="retryBtn"><span data-icon="refresh"></span>重新加载</button></p>
+                </div>
+            </div>
+
+            <div id="heroContent">
+                <!-- 卡点提醒：仅在有追踪角色时显示；按合区分组，名单默认收起 -->
+                <div class="hero-alert hidden" id="heroAlert" role="status" aria-live="polite">
+                    <div class="hero-alert__icon" data-icon="gift"></div>
+                    <div class="hero-alert__body">
+                        <div class="hero-alert__title" id="heroAlertTitle"></div>
+                        <div class="hero-alert__summary" id="heroAlertSummary"></div>
+                        <div class="hero-alert__list hidden" id="heroAlertList"></div>
+                    </div>
+                    <div class="hero-alert__actions">
+                        <button type="button" class="hero-alert__toggle" id="heroAlertToggle" aria-expanded="false" aria-controls="heroAlertList">查看名单</button>
+                        <a class="hero-alert__link" href="#startHeroSection" data-jump-start>开始卡回归 <span data-icon="arrowRight"></span></a>
+                    </div>
+                </div>
+
+                <div class="hero-columns">
+                    <div class="manual-column">
+                        <section class="card manual-section" id="countingSection" aria-labelledby="countingTitle">
+                            <div class="section-card-head">
+                                <div>
+                                    <h2 id="countingTitle"><span class="head-icon head-icon--gold" data-icon="heart"></span>卡回归中 <span class="badge badge--amber manual-count" id="countingBadge">0 人</span></h2>
+                                    <p>这些角色正在卡英雄回归——<strong>请勿登录该账号</strong>。满 15 天后会移到下方「可登录激活」。可直接点「完成周常」标记本周任务，但<strong>未满 15 天时不会自动计入 3+3+6</strong>。</p>
+                                </div>
+                            </div>
+                            <div id="countingGrid" class="manual-grid">
+                                <div class="loading-panel">正在读取卡回归进度…</div>
+                            </div>
+                        </section>
+
+                        <section class="card manual-section" id="readySection" aria-labelledby="readyTitle">
+                            <div class="section-card-head">
+                                <div>
+                                    <h2 id="readyTitle"><span class="head-icon head-icon--green" data-icon="checkCircle"></span>已满 15 天 · 可登录激活 <span class="badge badge--green manual-count" id="readyBadge">0 人</span></h2>
+                                    <p>离线 15 天已经卡完，现在登录即可激活英雄回归；<strong>激活后持续 7 天</strong>（完整周期约 22 天）。登录后来本页点「结束卡回归」可记录 7 天双倍窗口；点「完成周常」会自动计入 3+3+6。</p>
+                                </div>
+                            </div>
+                            <div id="readyGrid" class="manual-grid">
+                                <div class="loading-panel">正在读取可激活角色…</div>
+                            </div>
+                        </section>
+
+                        <div class="card hidden" id="heroEmpty">
+                            <div class="empty-state">
+                                <div class="empty-state__icon" data-icon="heart"></div>
+                                <h3>还没有在追踪的回归角色</h3>
+                                <p>在「开始卡回归」区搜索角色或服务器，点「开始卡回归」就会开始 15 天倒计时。进度、满 15 天提醒和 7 天双倍周积分 3+3+6 计划都会集中显示在本页。</p>
+                                <p class="hero-empty__actions"><a class="btn btn-primary" href="#startHeroSection" data-jump-start><span data-icon="plus"></span>开始卡回归</a></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <aside class="hero-side">
+                        <section class="card side-card start-card" id="startHeroSection" aria-labelledby="startHeroTitle">
+                            <div class="side-card__head">
+                                <h2 id="startHeroTitle"><span class="head-icon head-icon--gold" data-icon="plus"></span>开始卡回归</h2>
+                                <span class="badge badge--gold start-count" id="startCountBadge">—</span>
+                            </div>
+                            <p class="start-hint">搜索未追踪的角色或服务器，点「开始卡回归」即写入 15 天倒计时，无需到其他页面操作。满 15 天前请勿登录该账号。</p>
+                            <div class="start-search">
+                                <span class="start-search__icon" data-icon="search" aria-hidden="true"></span>
+                                <input class="input start-search__input" id="startSearch" type="search" placeholder="搜索角色名 / 服务器…" autocomplete="off" spellcheck="false" aria-label="搜索未追踪的角色或服务器">
+                                <button type="button" class="start-search__clear hidden" id="startSearchClear" aria-label="清空搜索" title="清空搜索"><span data-icon="x"></span></button>
+                            </div>
+                            <div class="start-meta" id="startMeta" aria-live="polite">正在读取未追踪角色…</div>
+                            <div class="start-list" id="startList" role="list" aria-label="未追踪角色列表">
+                                <div class="loading-panel">正在读取未追踪角色…</div>
+                            </div>
+                            <p class="start-foot">封禁中的角色仍可开始计时，但封禁期间完成周常不会自动计入 3+3+6。已有 336 计划记录的角色开始新一轮前会再次确认。</p>
+                        </section>
+
+                        <section class="card side-card rules-card" aria-labelledby="rulesTitle">
+                            <div class="side-card__head">
+                                <h2 id="rulesTitle"><span class="head-icon" data-icon="info"></span>手动卡回归规则</h2>
+                                <span class="badge badge--gold">7 天模式</span>
+                            </div>
+                            <ol class="rule-list">
+                                <li><strong>在本页开始卡回归</strong><span>在「开始卡回归」区搜索角色或服务器，点角色右侧的「开始卡回归」即开始 15 天倒计时，无需到其他页面操作。识别金条不会自动开始或自动加入。</span></li>
+                                <li><strong>连续离线 15 天</strong><span>从点击时刻开始计时，显示已卡天数 / 还剩几天卡完回归。满 15 天前请不要登录该账号；满 15 天后卡片会变为「可登录激活」，并进入顶部卡点提醒。</span></li>
+                                <li><strong>满 15 天后登录激活 · 记录双倍窗口</strong><span>登录游戏触发英雄回归，激活后持续 <strong>7 天</strong>。登录后来本页点「结束卡回归」= 已登录回归：会记录 7 天双倍窗口起点（按日期 +7 天 03:00 结束）。未满 15 天点「结束卡回归」只是取消计时，不会开双倍窗口。</span></li>
+                                <li><strong>完成周常 · 自动计入 3+3+6</strong><span>已满 15 天或处于 7 天双倍窗口内时，在本页追踪卡片 / 计划项（或角色列表）点「完成周常」会自动计入 3+3+6；未满 15 天时完成周常不会自动计入。结束卡回归这一步本身不会自动记 336。</span></li>
+                            </ol>
+                            <p class="rules-note">当前按 7 天模式提示。游戏内还有 6 天模式（离线 15 天 + 登录 6 天）与「规律回归」日历规则；本工具只按手动开始时间计算 15 天离线，具体请以游戏内实际规则为准。</p>
+                            <a class="rules-link" href="#comboPanel" data-jump-combo><span data-icon="zap"></span>查看 3+3+6 双倍周积分计划<span data-icon="arrowRight"></span></a>
+                        </section>
+                    </aside>
+                </div>
+
+                <!-- 英雄回归 · 双倍周积分 3+3+6 计划（从主面板迁入，默认折叠并记住用户选择） -->
+                <section class="card combo-panel is-collapsed" id="comboPanel" aria-labelledby="comboPanelTitle">
+                    <h2 class="combo-panel__heading">
+                        <button type="button" class="combo-panel__toggle" id="comboToggle" aria-expanded="false" aria-controls="comboBody">
+                            <span class="combo-panel__chevron" id="comboChevron" aria-hidden="true" data-icon="chevronRight"></span>
+                            <span class="combo-panel__icon" aria-hidden="true" data-icon="zap"></span>
+                            <span class="combo-panel__name" id="comboPanelTitle">英雄回归 · 双倍周积分</span>
+                            <span class="combo-panel__tag">7 天双倍 · 3+3+6</span>
+                            <span class="combo-panel__summary" id="comboSummary">正在读取计划…</span>
+                            <span class="combo-auto-pill"><span data-icon="checkCircle"></span><span>完成周常 · 自动计入</span></span>
+                        </button>
+                    </h2>
+                    <div class="combo-panel__body" id="comboBody" hidden>
+                        <p class="combo-panel__desc">英雄回归期间，在本页追踪卡片或计划项（也可在角色列表）点<strong>「完成周常」</strong>，会<strong>自动计入 3+3+6 计划</strong>，不用再手动记录；下一组对齐<strong>周日 03:00 周常刷新</strong>，不再死板按 3 天。已满 15 天但还没结束卡回归的号，完成周常也会自动开始 7 天双倍窗口；未满 15 天的「卡回归中」完成周常不会自动计入。</p>
+                        <div class="combo-legend" aria-label="周积分次数构成">
+                            <span class="combo-legend__label">周积分次数</span>
+                            <span class="combo-legend__chip"><b>3</b> 日常讨伐</span>
+                            <span class="combo-legend__plus">+</span>
+                            <span class="combo-legend__chip"><b>3</b> 周本</span>
+                            <span class="combo-legend__plus">+</span>
+                            <span class="combo-legend__chip"><b>6</b> 日常普通</span>
+                            <span class="combo-legend__plus">+</span>
+                            <span class="combo-legend__chip"><b>2</b> 联盟行动</span>
+                            <span class="combo-legend__total">= 3+3+6+2 次</span>
+                            <span class="combo-legend__note">日常本 / 日常讨伐每日 03:00 刷新 · 周本 / 联盟行动每周日 03:00 刷新</span>
+                        </div>
+                        <div class="combo-alert hidden" id="comboAlert" role="status" aria-live="polite"></div>
+                        <div class="combo-special hidden" id="comboSpecial"></div>
+                        <div class="combo-list" id="comboList"></div>
+                        <div class="combo-pending" id="comboPending"></div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="footer-note">
+                <span><span data-icon="info"></span> 所有英雄回归都在本页：开始卡回归 → 满 15 天可登录激活（回归持续 7 天）→ 完成周常自动计入 3+3+6 双倍周积分计划。</span>
+                <span>数据保存在本机 <span class="code-chip">records.db</span> · 识别金条不会自动开始或结束卡回归计时。</span>
+            </div>
+        </main>
+    </div>
+    <div id="toast-root" class="toast-wrap"></div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/assets/server-merges.js"></script>
+    <script src="/assets/app.js"></script>
+    <script src="/assets/hero-combo.js"></script>
+    <script src="/assets/hero-return.js"></script>
+</body>
+</html>

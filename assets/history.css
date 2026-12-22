@@ -1,0 +1,226 @@
+/* 金条管家 · 历史记录页专属样式
+   仅复用 app.css 的 tokens 与基础组件，不覆盖共享组件。 */
+
+.sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+[data-icon] { display: inline-flex; align-items: center; justify-content: center; }
+.icon-back { display: inline-flex; transform: rotate(180deg); }
+
+/* ---------- KPI strip ---------- */
+.history-kpis { margin-bottom: 16px; }
+.history-kpis .kpi { padding: 15px 17px; gap: 12px; align-items: flex-start; }
+.history-kpis .kpi__icon { width: 36px; height: 36px; border-radius: 10px; }
+.history-kpis .kpi__value { margin-top: 2px; font-size: 23px; }
+.history-kpis .kpi__hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* ---------- Filter bar ---------- */
+.filter-card { margin-bottom: 16px; padding: 14px 16px 13px; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+.filter-field { display: flex; flex-direction: column; min-width: 0; }
+.filter-field .field-label { margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
+.filter-field--account { flex: 1 1 190px; max-width: 280px; }
+.filter-field--date { flex: 0 1 176px; min-width: 152px; }
+.filter-field .select, .filter-field .input { height: 36px; min-height: 36px; }
+.filter-actions { display: flex; align-items: center; gap: 6px; }
+.filter-actions .btn { min-height: 36px; }
+.filter-hint {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 9px;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+.filter-hint > span:first-child { display: inline-flex; }
+.filter-hint svg { width: 13px; height: 13px; }
+
+/* ---------- List card ---------- */
+.history-list-card { overflow: hidden; }
+.list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #fff;
+}
+.list-head__title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.list-head__title h2 { margin: 0; font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; color: #171326; }
+.head-icon {
+    width: 25px;
+    height: 25px;
+    border-radius: 8px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+.head-icon svg { width: 13px; height: 13px; }
+.soft-count { color: var(--muted); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.history-table { table-layout: fixed; }
+.history-table th { padding-top: 10px; padding-bottom: 10px; }
+.history-table th.col-account { width: 32%; }
+.history-table th.col-qty { width: 24%; }
+.history-table th.col-change { width: 16%; }
+.history-table th.col-time { width: 28%; }
+.history-table td { padding-top: 13px; padding-bottom: 13px; }
+.history-table .cell-account { min-width: 0; gap: 0; }
+.cell-account__main { min-width: 0; flex: 1 1 auto; }
+.history-table .cell-account__name { font-size: 13px; font-weight: 700; }
+.cell-account__name .name-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.qty-cell { white-space: nowrap; }
+.qty-cell .gold-value { display: inline-block; font-size: 16px; line-height: 1.3; }
+.qty-exact {
+    display: block;
+    margin-top: 1px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+}
+
+.history-change { display: inline-block; color: var(--text-2); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.history-change.is-up { color: var(--success); }
+.history-change.is-down { color: var(--danger); }
+.history-change.is-flat { color: var(--muted); font-weight: 500; }
+
+.time-cell { white-space: normal; }
+.time-cell time { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dt-main {
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    letter-spacing: 0.005em;
+}
+.dt-rel { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+
+/* 分页底栏 */
+.history-foot { flex-wrap: wrap; gap: 8px 14px; padding: 11px 16px; }
+.history-foot__info { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.pager { display: flex; align-items: center; gap: 7px; margin-left: auto; }
+.pager__btn { gap: 5px; padding: 0 9px; }
+.pager__btn .icon-back { display: inline-flex; }
+.pager__now { color: var(--text-2); font-size: 11.5px; font-weight: 600; padding: 0 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- Loading skeleton ---------- */
+.skeleton-row td { vertical-align: middle; }
+.skeleton-row:hover { background: transparent !important; }
+.skeleton-row .cell-account { gap: 0; }
+.sk { display: block; height: 11px; border-radius: 6px; }
+.sk-lines { flex: 1 1 auto; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.sk-name { width: 55%; height: 13px; }
+.sk-sub { width: 30%; height: 8px; }
+.sk-qty { width: 74px; height: 17px; }
+.sk-change { width: 56px; height: 13px; }
+.sk-time { width: 126px; height: 12px; }
+.sk-rel { width: 62px; height: 8px; margin-top: 7px; }
+.skeleton-row .col-time .sk { display: block; }
+
+/* 刷新按钮旋转状态 */
+#refreshBtn.is-loading svg { animation: history-spin 0.85s linear infinite; }
+@keyframes history-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Empty / error states ---------- */
+#statePanel .empty-state { padding: 46px 20px 48px; }
+#statePanel .empty-state p { max-width: 460px; line-height: 1.7; }
+.empty-state__icon.is-error { background: var(--danger-soft); border-color: #fecacd; color: var(--danger); }
+.empty-state__icon.is-indigo { background: var(--primary-soft); border-color: #e4dffb; color: var(--primary); }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 9px; }
+.error-state h3 { color: #991b23; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1180px) {
+    .filter-hint { margin-left: 0; flex: 1 1 100%; padding-bottom: 0; padding-top: 1px; }
+}
+@media (max-width: 920px) {
+    .history-kpis { margin-bottom: 14px; }
+    .filter-field--account { max-width: none; }
+}
+@media (max-width: 640px) {
+    .history-kpis { gap: 9px; }
+    .history-kpis .kpi { padding: 12px; gap: 9px; }
+    .history-kpis .kpi__icon { width: 31px; height: 31px; border-radius: 9px; }
+    .history-kpis .kpi__icon svg { width: 16px; height: 16px; }
+    .history-kpis .kpi__value { font-size: 20px; }
+    .history-kpis .kpi__hint { font-size: 10.5px; }
+    .filter-card { padding: 12px; }
+    .filter-field--account, .filter-field--date { flex: 1 1 100%; max-width: none; min-width: 0; }
+    .filter-actions { flex: 1 1 100%; }
+    .filter-actions .btn { flex: 1 1 auto; justify-content: center; }
+    .filter-hint { display: none; }
+
+    .list-head { padding: 11px 13px; }
+    .list-head .soft-count { font-size: 10.5px; }
+
+    /* 窄屏：表格行重排为两行信息卡，避免横向滚动 */
+    .history-table, .history-table tbody, .history-table tr, .history-table td { display: block; }
+    .history-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+    .history-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 2px 10px;
+        padding: 12px 14px;
+        border-bottom: 1px solid #efeef4;
+    }
+    .history-table tbody tr:last-child { border-bottom: 0; }
+    .history-table tbody tr:hover { background: #fcfbff; }
+    .history-table tbody td { padding: 0; border: 0; }
+    .history-table td.col-account { grid-column: 1; grid-row: 1; min-width: 0; }
+    .history-table td.col-qty { grid-column: 2; grid-row: 1; text-align: right; align-self: center; }
+    .history-table td.col-change { grid-column: 1; grid-row: 2; align-self: center; padding-top: 2px; }
+    .history-table td.col-time { grid-column: 2; grid-row: 2; text-align: right; align-self: center; padding-left: 0; }
+    .qty-cell .gold-value { font-size: 15px; }
+    .qty-exact { font-size: 10.5px; }
+    .history-change { font-size: 12px; }
+    .time-cell time { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+    .time-cell time { justify-content: flex-end; }
+    .dt-main { font-size: 11px; font-weight: 500; color: var(--muted); }
+    .dt-rel { font-size: 10.5px; }
+
+    .skeleton-row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 12px 14px; }
+    .skeleton-row td { padding: 0 !important; }
+    .skeleton-row td.col-account { grid-column: 1; grid-row: 1; }
+    .skeleton-row td.col-qty { grid-column: 2; grid-row: 1; }
+    .skeleton-row td.col-change { grid-column: 1; grid-row: 2; }
+    .skeleton-row td.col-time { grid-column: 2; grid-row: 2; padding-left: 0 !important; }
+    .skeleton-row td.col-time .sk { display: inline-block; margin-right: 8px; margin-top: 3px; }
+    .sk-time { width: 110px; }
+
+    .history-foot { flex-direction: column; align-items: stretch; gap: 8px; padding: 11px 13px; }
+    .pager { margin-left: 0; justify-content: space-between; }
+    .pager__btn { flex: 0 0 auto; }
+    .pager__now { flex: 1 1 auto; text-align: center; }
+
+    #statePanel .empty-state { padding: 36px 16px 40px; }
+}
+@media (max-width: 400px) {
+    .history-kpis .kpi__icon { display: none; }
+    .history-kpis .kpi { padding: 11px 12px; }
+}

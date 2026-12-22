@@ -1,0 +1,512 @@
+/* ============================================================================
+   英雄回归 · 页面专属样式
+   ----------------------------------------------------------------------------
+   加载顺序：app.css → hero-return.css → theme.css → ui-refresh.css
+   - 颜色优先使用 theme.css / app.css 的 tokens，light / dark 自动适配。
+   - ui-refresh.css 在最后加载且用 `html[data-theme] .card / .kpi__value`
+     统一了表面与数值颜色；需要保留的浅色状态（卡回归中 / 可登录卡）
+     使用 `html[data-theme="light"]` 提高优先级，暗色继续交给 theme.css。
+   - 3+3+6 计划面板（combo-*）从 dashboard.css 迁入；其中原本硬编码的浅色底
+     在文末统一补了 `html[data-theme="dark"]` 覆盖。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Header / KPI
+   -------------------------------------------------------------------------- */
+.sync-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--text-2);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.sync-chip.is-offline .live-dot { background: #5935e9; box-shadow: 0 0 0 3px rgba(89, 53, 233, 0.12); }
+.loading-panel { padding: 28px 18px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+.kpi--link { color: inherit; transition: border-color 0.16s ease, box-shadow 0.16s ease; }
+.kpi--link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-soft); }
+.kpi__arrow { position: absolute; right: 14px; top: 16px; color: var(--primary); opacity: 0.8; }
+.kpi__arrow svg { width: 16px; height: 16px; }
+
+/* ui-refresh 把 .kpi__value 统一成 heading 色；这里只给本页状态卡上色。
+   dark 的计数/待激活色由 theme.css 的 `html[data-theme="dark"] .manual-kpi--*` 接管。 */
+html[data-theme] .manual-kpi--counting .kpi__value { color: #3215a8; }
+html[data-theme] .manual-kpi--ready .kpi__value { color: #04784c; }
+html[data-theme] .manual-kpi--combo .kpi__value { color: #3215a8; }
+html[data-theme="dark"] .manual-kpi--counting .kpi__value { color: #b8a4ff; }
+html[data-theme="dark"] .manual-kpi--ready .kpi__value { color: #34d393; }
+html[data-theme="dark"] .manual-kpi--combo .kpi__value { color: #b8a4ff; }
+/* 有第二组可打时，给「3+3+6 计划」KPI 加一圈主色提示 */
+html[data-theme] .manual-kpi--combo.has-due { border-color: var(--primary); }
+html[data-theme] .manual-kpi--combo.has-due .kpi__icon { box-shadow: 0 0 0 5px var(--primary-soft); }
+
+/* --------------------------------------------------------------------------
+   2. 卡点提醒（从 dashboard 迁入；基础 .hero-alert 在 app.css / theme.css）
+   -------------------------------------------------------------------------- */
+.hero-alert { scroll-margin-top: 16px; }
+.hero-alert__server-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 3px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 5px;
+}
+.hero-alert__server-name:hover { color: var(--primary); }
+.hero-alert__server-name:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(89, 53, 233, 0.24); }
+.hero-alert__list { padding-right: 8px; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
+.hero-alert .hero-name-chip { white-space: nowrap; }
+.hero-alert__server-sep { color: #6549d4; }
+.hero-name-chip__state {
+    margin-left: 4px;
+    padding-left: 5px;
+    border-left: 1px solid #5b39e5;
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.85;
+    white-space: nowrap;
+}
+.hero-name-chip.is-ready { background: #f0fdf8; border-color: #bbf7e0; color: #076e47; }
+.hero-name-chip.is-ready .hero-name-chip__state { border-left-color: #bbf7e0; }
+
+/* --------------------------------------------------------------------------
+   3. 布局：主列（追踪卡片）+ 侧栏（开始卡回归 / 规则）
+   -------------------------------------------------------------------------- */
+.hero-columns { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr); gap: 20px; align-items: start; }
+.manual-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hero-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.section-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.section-card-head h2, .side-card__head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: #171326; }
+.section-card-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; max-width: 720px; }
+.section-card-head p strong { color: var(--text-2); font-weight: 600; }
+.head-icon { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); flex: 0 0 auto; }
+.head-icon svg { width: 14px; height: 14px; }
+.head-icon--gold { background: var(--gold-soft); color: var(--gold); }
+.head-icon--green { background: var(--success-soft); color: var(--success); }
+
+.manual-section { padding: 18px 20px; }
+.manual-section .section-card-head { margin-bottom: 12px; }
+.manual-section .section-card-head h2 { flex-wrap: wrap; }
+.manual-count { font-size: 10.5px; }
+.manual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.manual-grid:empty { display: none; }
+.manual-grid .loading-panel { grid-column: 1 / -1; }
+
+.side-card { padding: 16px 16px 14px; }
+.side-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.side-card__head h2 { font-size: 13.5px; }
+.side-card__head .head-icon { width: 24px; height: 24px; border-radius: 7px; }
+
+/* --------------------------------------------------------------------------
+   4. 追踪卡片（卡回归中 / 已满 15 天可登录）
+   -------------------------------------------------------------------------- */
+.manual-card {
+    position: relative;
+    overflow: hidden;
+    padding: 14px 14px 12px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-xs);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+/* 浅色模式：ui-refresh 的 html[data-theme] .card 会抹平平色；用更高的优先级保留状态底色。 */
+html[data-theme="light"] .manual-grid .manual-card.is-counting {
+    border-color: #5935e9;
+    background: linear-gradient(140deg, #fcfbff, #f4f2fd);
+    box-shadow: inset 3px 0 0 #5935e9, var(--shadow-xs);
+}
+html[data-theme="light"] .manual-grid .manual-card.is-ready {
+    border-color: #bbf7e0;
+    background: linear-gradient(140deg, #f8fffc, #f1fbf7);
+    box-shadow: inset 3px 0 0 #10b978, var(--shadow-xs);
+}
+.manual-card.is-counting { border-color: #5935e9; background: linear-gradient(140deg, #fcfbff, #f4f2fd); box-shadow: inset 3px 0 0 #5935e9, var(--shadow-xs); }
+.manual-card.is-ready { border-color: #bbf7e0; background: linear-gradient(140deg, #f8fffc, #f1fbf7); box-shadow: inset 3px 0 0 #10b978, var(--shadow-xs); }
+.manual-card:hover { box-shadow: 0 8px 22px rgba(23, 19, 38, 0.07); }
+html[data-theme="light"] .manual-grid .manual-card.is-counting:hover { border-color: #5e3de1; box-shadow: 0 8px 22px rgba(23, 19, 38, 0.07); }
+html[data-theme="light"] .manual-grid .manual-card.is-ready:hover { border-color: #86efc7; box-shadow: 0 8px 22px rgba(23, 19, 38, 0.07); }
+.manual-card.is-counting:hover { border-color: #5e3de1; }
+.manual-card.is-ready:hover { border-color: #86efc7; }
+
+.manual-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; flex-wrap: wrap; }
+.manual-card__title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.manual-card__title strong { color: #171326; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.4; }
+.manual-card__server { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
+.manual-card__server svg { width: 11px; height: 11px; }
+.manual-card__numbers { margin-top: 11px; color: #3215a8; font-size: 11.5px; line-height: 1.45; }
+.manual-card.is-ready .manual-card__numbers { color: #076e47; }
+.manual-card__numbers strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* 进度条基类原先只在 dashboard.css 里，现迁入本页，保证本页独立可用的进度条。 */
+.hero-return-progress { height: 6px; margin-top: 7px; border-radius: 99px; background: #cfc7f1; overflow: hidden; }
+.hero-return-progress > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5935e9, #5935e9); transition: width 0.25s ease; }
+.manual-card__bar { margin-top: 7px; height: 7px; }
+.manual-card.is-ready .hero-return-progress { background: #d8f3e9; }
+.manual-card.is-ready .hero-return-progress > i { background: linear-gradient(90deg, #10b978, #34d396); }
+
+.manual-card__meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+.manual-card__hint { display: flex; align-items: flex-start; gap: 5px; margin-top: 8px; color: #3f2a92; font-size: 11px; line-height: 1.55; }
+.manual-card.is-ready .manual-card__hint { color: #367a60; }
+.manual-card__hint svg { width: 13px; height: 13px; margin-top: 1px; flex: 0 0 auto; }
+.manual-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 11px; }
+.manual-card__actions .btn { min-height: 30px; height: 30px; font-size: 11px; }
+.manual-card__actions .btn svg { width: 12px; height: 12px; }
+.manual-card__end { margin-left: auto; color: var(--text-2); }
+.manual-card__end:hover { color: var(--danger); background: var(--danger-soft); }
+.manual-card__actions .btn.is-complete:disabled,
+.manual-card__actions .btn.is-muted:disabled { opacity: 1; cursor: default; }
+.manual-card__actions .btn.is-complete:disabled { color: var(--success); background: transparent; }
+.manual-card__actions .btn.is-muted:disabled { color: var(--muted); }
+.manual-card__actions .btn.is-busy { opacity: 0.72; }
+
+/* 新开始的角色闪现一次，帮助用户从上方的追踪卡片里找到它 */
+@keyframes hero-card-flash {
+    0% { box-shadow: 0 0 0 0 rgba(98, 70, 234, 0.45), var(--shadow-xs); }
+    100% { box-shadow: 0 0 0 12px rgba(98, 70, 234, 0), var(--shadow-xs); }
+}
+.manual-card.is-flash { animation: hero-card-flash 1.1s ease-out 2; }
+
+button.manual-card__server {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 5px;
+}
+button.manual-card__server:hover { color: var(--primary); }
+button.manual-card__server:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(89, 53, 233, 0.24); }
+
+/* 空态 */
+.hero-empty__actions { margin-top: 10px; }
+#heroError { margin-bottom: 18px; }
+
+/* --------------------------------------------------------------------------
+   5. 开始卡回归（侧栏顶部）—— 搜索 / 未追踪列表 / 空态 / busy
+   -------------------------------------------------------------------------- */
+#startHeroSection { scroll-margin-top: 18px; }
+.start-card { padding: 16px 16px 14px; }
+.start-hint { margin: 0 0 10px; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.start-hint strong { color: var(--text-2); font-weight: 600; }
+.start-count { font-size: 10px; white-space: nowrap; }
+
+.start-search { position: relative; display: flex; align-items: center; }
+.start-search__icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--muted); pointer-events: none; }
+.start-search__icon svg { width: 14px; height: 14px; }
+.start-search__input { width: 100%; min-height: 36px; height: 36px; padding-left: 32px !important; padding-right: 34px !important; font-size: 12.5px; }
+.start-search__input::-webkit-search-cancel-button,
+.start-search__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.start-search__clear { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
+.start-search__clear:hover { background: var(--surface-soft); color: var(--text); }
+.start-search__clear:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-soft); }
+.start-search__clear svg { width: 13px; height: 13px; }
+
+.start-meta { margin: 8px 1px 7px; color: var(--muted); font-size: 10.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.start-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 336px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 -4px;
+    padding: 1px 4px 2px;
+    scrollbar-gutter: stable;
+}
+.start-list .loading-panel { padding: 20px 10px; }
+
+.start-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 9px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    transition: border-color 0.14s ease, background 0.14s ease;
+}
+.start-item:hover { border-color: var(--border-strong); background: var(--surface-soft); }
+.start-item.is-banned { border-style: dashed; }
+.start-item__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.start-item__name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.start-item__name strong { color: var(--text); font-size: 12.5px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.35; }
+.start-item__sub { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; color: var(--muted); font-size: 10.5px; min-width: 0; }
+.start-item__server { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 10.5px; min-width: 0; flex-wrap: wrap; }
+.start-item__server.is-merged { color: var(--text-2); }
+.start-item__server svg { width: 11px; height: 11px; }
+.start-item__btn { flex: 0 0 auto; min-height: 28px; height: 28px; padding: 0 8px; font-size: 11px; gap: 4px; border-radius: 8px; }
+.start-item__btn svg { width: 12px; height: 12px; }
+.start-item__btn.is-busy { opacity: 0.72; }
+
+.start-tag { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border: 1px solid transparent; border-radius: 99px; font-size: 9.5px; font-weight: 700; line-height: 1.7; white-space: nowrap; }
+.start-tag svg { width: 10px; height: 10px; }
+.start-tag.is-banned { color: var(--danger); background: var(--danger-soft); }
+.start-tag.is-plan { color: var(--primary); background: var(--primary-soft); }
+
+.start-empty { display: flex; align-items: flex-start; gap: 9px; padding: 14px 11px; border: 1px dashed var(--border); border-radius: 10px; background: var(--surface-soft); color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.start-empty > svg { width: 17px; height: 17px; flex: 0 0 auto; margin-top: 1px; color: var(--primary); }
+.start-empty > div { min-width: 0; }
+.start-empty strong { display: block; color: var(--text-2); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.start-empty span { display: block; margin-top: 2px; }
+.start-empty a { color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.link-btn { padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.link-btn:hover { color: var(--primary-600); }
+.link-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-soft); border-radius: 4px; }
+
+.start-foot { margin: 9px 0 0; padding-top: 8px; border-top: 1px dashed var(--border); color: var(--muted); font-size: 10.5px; line-height: 1.6; }
+
+/* --------------------------------------------------------------------------
+   6. 规则卡
+   -------------------------------------------------------------------------- */
+.rules-card { background: linear-gradient(160deg, #fcfbff, #f8f7fc); }
+.rule-list { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; counter-reset: rule; }
+.rule-list li { position: relative; padding-left: 25px; font-size: 11.5px; line-height: 1.55; counter-increment: rule; }
+.rule-list li::before { content: counter(rule); position: absolute; left: 0; top: 1px; width: 17px; height: 17px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); font-size: 10px; font-weight: 700; }
+.rule-list strong { display: block; color: var(--text-2); font-weight: 600; }
+.rule-list span { color: var(--muted); }
+.rules-card .rule-list strong { font-size: 11.5px; }
+.rules-card .rule-list span strong { display: inline; font-size: inherit; color: var(--text-2); }
+.rules-note { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border); color: #3f2a92; font-size: 10.5px; line-height: 1.65; }
+.rules-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 11px; color: var(--primary); font-size: 11.5px; font-weight: 600; line-height: 1.5; }
+.rules-link:hover { color: var(--primary-600); }
+.rules-link svg { width: 13px; height: 13px; }
+.rules-link svg:last-child { margin-left: auto; }
+
+/* --------------------------------------------------------------------------
+   7. 英雄回归 · 双倍周积分 3+3+6 折叠面板（从 dashboard.css 迁入）
+   -------------------------------------------------------------------------- */
+#comboPanel { scroll-margin-top: 16px; margin: 18px 0 0; padding: 0; border: 1px solid var(--border); background: var(--surface); overflow: hidden; }
+.combo-panel__heading { margin: 0; }
+.combo-panel__toggle {
+    width: 100%;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.14s ease;
+}
+.combo-panel__toggle:hover { background: rgba(101, 73, 212, 0.09); }
+.combo-panel__toggle:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(89, 53, 233, 0.24); }
+.combo-panel__chevron { display: inline-flex; flex: 0 0 auto; color: var(--muted); }
+.combo-panel__chevron svg { width: 15px; height: 15px; }
+.combo-panel__icon { width: 28px; height: 28px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--gold-soft); color: var(--gold); }
+.combo-panel__icon svg { width: 15px; height: 15px; }
+.combo-panel__name { font-size: 13px; font-weight: 700; color: var(--text); }
+.combo-panel__tag { padding: 1px 6px; border: 1px solid var(--gold-border); border-radius: 99px; background: var(--gold-soft); color: var(--gold); font-size: 9.5px; font-weight: 700; line-height: 1.65; }
+.combo-panel__summary { margin-left: auto; min-width: 0; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.combo-panel__summary.is-due { color: #3215a8; font-weight: 600; }
+.combo-panel__summary.is-urgent { color: #b91c26; font-weight: 700; }
+.combo-panel__body { padding: 0 16px 14px; }
+.combo-panel__body[hidden] { display: none !important; }
+.combo-panel__desc { margin: 0; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.combo-panel__desc strong { color: var(--text-2); font-weight: 600; }
+
+.combo-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); color: var(--muted); font-size: 10.5px; }
+.combo-legend__label { color: var(--text-2); font-weight: 600; margin-right: 2px; }
+.combo-legend__chip { display: inline-flex; align-items: center; gap: 3px; color: var(--text-2); white-space: nowrap; }
+.combo-legend__chip b { color: var(--gold); font-size: 12px; }
+.combo-legend__plus { color: var(--muted); opacity: 0.7; }
+.combo-legend__total { margin-left: 3px; padding: 1px 7px; border-radius: 99px; background: #eae5fc; color: #3215a8; font-weight: 700; white-space: nowrap; }
+.combo-legend__note { margin-left: auto; color: var(--muted); font-size: 10px; }
+
+.combo-auto-pill { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 5px; padding: 4px 9px; border: 1px solid var(--gold-border); border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.combo-auto-pill svg { width: 13px; height: 13px; }
+
+.combo-alert { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px solid #5935e9; border-radius: 11px; background: linear-gradient(90deg, #f4f2fd, #eae5fc); color: #3215a8; }
+.combo-alert.hidden { display: none; }
+.combo-alert__icon { display: inline-flex; margin-top: 1px; color: var(--gold); }
+.combo-alert__icon svg { width: 16px; height: 16px; }
+.combo-alert__body { min-width: 0; }
+.combo-alert__body strong { color: #3215a8; font-size: 12.5px; }
+.combo-alert__chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.combo-alert__note { margin-top: 5px; color: #371ca1; font-size: 10.5px; line-height: 1.65; }
+
+.combo-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-2); font-size: 11px; line-height: 1.6; white-space: nowrap; }
+.combo-chip strong { color: var(--text); font-weight: 600; }
+.combo-chip span { color: var(--muted); font-size: 10px; }
+
+.combo-special { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+.combo-special.hidden { display: none; }
+.combo-special__block { padding: 9px 11px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-soft); font-size: 11px; line-height: 1.6; }
+.combo-special__block.is-sunday { border-color: #5935e9; background: linear-gradient(90deg, #faf9fe, #f0edfd); }
+.combo-special__block.is-return { border-color: #fecacd; background: linear-gradient(90deg, #fffafa, #fff5f6); }
+.combo-special__block.is-once { border-style: dashed; }
+.combo-special__title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 5px; color: var(--text); font-size: 12px; font-weight: 700; }
+.combo-special__title svg { width: 14px; height: 14px; flex: 0 0 auto; color: var(--gold); }
+.combo-special__title b { color: var(--gold); }
+.combo-special__block.is-return .combo-special__title { color: #b91c26; }
+.combo-special__block.is-return .combo-special__title svg { color: #dc2632; }
+.combo-special__block.is-return .combo-special__title b { color: #dc2632; }
+.combo-special__chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.combo-special__block.is-sunday .combo-chip { background: rgba(255, 255, 255, 0.68); border-color: #5f40de; }
+.combo-special__block.is-return .combo-chip { background: rgba(255, 255, 255, 0.72); border-color: #f7cacd; }
+.combo-special__block.is-sunday .combo-chip span { color: #3215a8; }
+.combo-special__block.is-return .combo-chip span { color: #b91c26; }
+.combo-special__note { margin-top: 6px; color: var(--text-2); font-size: 10.5px; line-height: 1.65; }
+
+.combo-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+.combo-item { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
+.combo-item.is-due { border-color: #5935e9; background: linear-gradient(90deg, #faf9fe, #f1eefd); box-shadow: inset 3px 0 0 #5935e9; }
+.combo-item__who { min-width: 120px; display: flex; flex-direction: column; gap: 2px; }
+.combo-item__name { color: var(--text); font-size: 13px; }
+.combo-item__server { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; color: var(--muted); font-size: 10.5px; }
+.combo-item__server svg { width: 11px; height: 11px; }
+.combo-item__when { flex: 1 1 260px; min-width: 0; }
+.combo-item__next { color: var(--text-2); font-size: 11.5px; }
+.combo-item__next strong { color: var(--text); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.combo-item__count { display: flex; align-items: center; gap: 4px; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.combo-item__count svg { width: 12px; height: 12px; }
+.combo-item__count b { color: var(--primary); font-weight: 700; }
+.combo-item__count.is-due { color: #04784c; font-weight: 600; }
+.combo-item__badge { display: inline-flex; align-items: center; gap: 4px; color: #3215a8; font-size: 12px; font-weight: 700; }
+.combo-item__badge svg { width: 14px; height: 14px; }
+.combo-item__badge.is-once { color: #3f2a92; }
+.combo-item__badge.is-complete { color: #076e47; }
+.combo-item__badge.is-expired { color: var(--muted); }
+.combo-item__badge.is-pending { color: var(--primary); }
+.combo-item__badge svg { width: 13px; height: 13px; }
+.combo-item__meta { margin-top: 3px; color: var(--muted); font-size: 10px; }
+.combo-item__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-left: auto; }
+.combo-item__actions .btn { min-height: 28px; height: 28px; padding: 0 8px; font-size: 11px; gap: 4px; }
+.combo-item__actions .btn svg { width: 12px; height: 12px; }
+.combo-item__actions .btn.is-busy { opacity: 0.72; }
+.combo-task-state { display: inline-flex; align-items: center; gap: 4px; padding: 0 3px; color: var(--muted); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.combo-task-state svg { width: 12px; height: 12px; }
+.combo-task-state.is-complete { color: var(--success); }
+.combo-task-state.is-banned { color: var(--danger); }
+.combo-item__tag { display: inline-flex; align-items: center; padding: 1px 6px; border: 1px solid transparent; border-radius: 99px; font-size: 9.5px; font-weight: 700; line-height: 1.65; white-space: nowrap; }
+.combo-item__tag.is-sunday { background: #d5ccf9; border-color: #5935e9; color: #3215a8; }
+.combo-item__tag.is-last { background: #fee2e4; border-color: #fecacd; color: #b91c26; }
+.combo-item__reason { margin-top: 3px; color: var(--text-2); font-size: 10.5px; line-height: 1.55; }
+.combo-item.is-due .combo-item__reason { color: #3215a8; }
+.combo-item.is-once { border-style: dashed; background: var(--surface-soft); }
+.combo-item.is-complete { border-color: #b7e4d3; background: #f6fdfa; }
+.combo-item.is-expired { opacity: 0.78; }
+.combo-item.is-pending { border-color: #d5ccf9; background: var(--surface-soft); }
+
+.combo-empty { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 10px 11px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.combo-empty svg { width: 17px; height: 17px; flex: 0 0 auto; margin-top: 1px; color: var(--gold); }
+.combo-empty div { display: flex; flex-direction: column; gap: 1px; }
+.combo-empty strong { color: var(--text-2); font-size: 12px; }
+
+.combo-pending { display: flex; flex-direction: column; gap: 4px; margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--border); color: var(--muted); font-size: 10.5px; line-height: 1.6; }
+.combo-pending:empty { display: none; }
+.combo-pending__line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--text-2); }
+.combo-pending__label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.combo-pending__label svg { width: 13px; height: 13px; color: var(--gold); }
+.combo-pending__name { padding: 1px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-soft); color: var(--text-2); font-size: 10.5px; }
+.combo-pending__hint { display: block; color: var(--muted); font-size: 10px; }
+
+/* ----- dark：3+3+6 面板硬编码浅底的覆盖（theme.css 没有 combo 规则） ----- */
+html[data-theme="dark"] .combo-panel__toggle:hover { background: rgba(127, 90, 240, 0.12); }
+html[data-theme="dark"] .combo-panel__summary.is-due { color: #b8a4ff; }
+html[data-theme="dark"] .combo-panel__summary.is-urgent { color: #fca5a9; }
+html[data-theme="dark"] .combo-legend__total { background: rgba(127, 90, 240, 0.22); color: #d5ccff; }
+html[data-theme="dark"] .combo-alert {
+    border-color: rgba(127, 90, 240, 0.55);
+    background: linear-gradient(90deg, rgba(127, 90, 240, 0.2), rgba(127, 90, 240, 0.1));
+    color: #e4defc;
+}
+html[data-theme="dark"] .combo-alert__body strong { color: #e4defc; }
+html[data-theme="dark"] .combo-alert__note { color: #c3b9eb; }
+html[data-theme="dark"] .combo-item.is-due {
+    border-color: rgba(127, 90, 240, 0.62);
+    background: linear-gradient(90deg, rgba(127, 90, 240, 0.17), rgba(127, 90, 240, 0.07));
+    box-shadow: inset 3px 0 0 #7f5af0;
+}
+html[data-theme="dark"] .combo-item.is-due .combo-item__reason { color: #d5ccff; }
+html[data-theme="dark"] .combo-item__badge { color: #c3b9eb; }
+html[data-theme="dark"] .combo-item__badge.is-once { color: #c3b9eb; }
+html[data-theme="dark"] .combo-item__badge.is-complete { color: #6ee7b7; }
+html[data-theme="dark"] .combo-item__badge.is-pending { color: #b8a4ff; }
+html[data-theme="dark"] .combo-item__count.is-due { color: #6ee7b7; }
+html[data-theme="dark"] .combo-item.is-complete { border-color: rgba(44, 182, 125, 0.34); background: rgba(44, 182, 125, 0.075); }
+html[data-theme="dark"] .combo-item.is-pending { border-color: rgba(127, 90, 240, 0.38); }
+html[data-theme="dark"] .combo-item__tag.is-sunday { background: rgba(127, 90, 240, 0.22); border-color: rgba(127, 90, 240, 0.55); color: #d5ccff; }
+html[data-theme="dark"] .combo-item__tag.is-last { background: rgba(248, 113, 120, 0.15); border-color: rgba(248, 113, 120, 0.38); color: #fca5a9; }
+html[data-theme="dark"] .combo-special__block.is-sunday { border-color: rgba(127, 90, 240, 0.55); background: linear-gradient(90deg, rgba(127, 90, 240, 0.16), rgba(127, 90, 240, 0.07)); }
+html[data-theme="dark"] .combo-special__block.is-return { border-color: rgba(248, 113, 120, 0.36); background: linear-gradient(90deg, rgba(248, 113, 120, 0.13), rgba(248, 113, 120, 0.06)); }
+html[data-theme="dark"] .combo-special__block.is-return .combo-special__title,
+html[data-theme="dark"] .combo-special__block.is-return .combo-special__title b { color: #fca5a9; }
+html[data-theme="dark"] .combo-special__block.is-return .combo-special__title svg { color: #ff9b9f; }
+html[data-theme="dark"] .combo-special__block.is-sunday .combo-chip { background: rgba(30, 30, 36, 0.72); border-color: rgba(127, 90, 240, 0.55); }
+html[data-theme="dark"] .combo-special__block.is-return .combo-chip { background: rgba(30, 30, 36, 0.72); border-color: rgba(248, 113, 120, 0.34); }
+html[data-theme="dark"] .combo-special__block.is-sunday .combo-chip span { color: #c3b9eb; }
+html[data-theme="dark"] .combo-special__block.is-return .combo-chip span { color: #fca5a9; }
+
+/* --------------------------------------------------------------------------
+   8. footer
+   -------------------------------------------------------------------------- */
+.footer-note svg { width: 13px; height: 13px; display: inline-block; vertical-align: -2px; }
+
+/* --------------------------------------------------------------------------
+   9. Responsive — 1180 / 760 / 520 / 390
+   -------------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+    .hero-columns { grid-template-columns: 1fr; }
+    .hero-side { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); align-items: start; }
+}
+@media (max-width: 760px) {
+    .hero-side { display: flex; }
+    .manual-grid { grid-template-columns: 1fr; }
+    .manual-section { padding: 15px 14px; }
+    .manual-card__actions .btn { flex: 1 1 auto; justify-content: center; }
+    .manual-card__end { margin-left: 0; }
+    .section-card-head { flex-wrap: wrap; }
+    .start-card { padding: 15px 14px 13px; }
+    .start-list { max-height: 300px; }
+    .combo-panel__toggle { padding: 9px 11px; }
+    .combo-panel__summary { margin-left: 0; flex-basis: 100%; padding-left: 23px; }
+    .combo-panel__body { padding: 0 12px 12px; }
+    .combo-legend__note { margin-left: 0; }
+    .combo-item__actions { margin-left: 0; }
+    .combo-item__when { flex-basis: 100%; }
+    .combo-auto-pill { align-self: flex-start; }
+    .combo-special__title { font-size: 11.5px; }
+    .combo-chip { white-space: normal; }
+    .combo-alert__note, .combo-special__note { font-size: 10.5px; }
+}
+@media (max-width: 520px) {
+    .sync-chip { display: none; }
+    .hero-alert .hero-name-chip { white-space: normal; overflow-wrap: anywhere; }
+    .hero-alert__server-name { flex-wrap: wrap; align-items: flex-start; }
+    .hero-alert__list { max-height: 46vh; padding-right: 2px; }
+    .hero-alert__actions { padding-left: 48px; }
+    .manual-card__actions .btn { font-size: 10.5px; padding: 0 8px; }
+    .start-item { padding: 8px 8px; gap: 6px; }
+    .start-item__btn { padding: 0 7px; }
+    .combo-panel__summary { padding-left: 0; }
+    .combo-legend { font-size: 10px; }
+    .combo-legend__total { margin-left: 0; }
+    .combo-item { padding: 9px 10px; gap: 7px 10px; }
+    .combo-item__actions { width: 100%; }
+    .combo-item__actions .btn { flex: 1 1 auto; justify-content: center; }
+    .combo-item__actions .combo-task-state { flex: 1 1 auto; justify-content: center; }
+    .combo-pick__badges { max-width: 45%; }
+}

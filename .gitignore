@@ -1,0 +1,31 @@
+# Tooling / build output
+.tools/
+.build/
+__pycache__/
+*.pyc
+*.tmp
+
+# Local personal data & runtime artifacts — never publish
+/.research/
+/backup/
+/logs/
+/downloads/
+/onnx/
+/legacy_python/
+/成品/
+*.db
+*.db-shm
+*.db-wal
+/金条管家.exe
+/金条管家.exe~
+
+# Local-only historical reports and screenshots (may contain real account data)
+/docs/screenshots/
+/docs/audit/
+/docs/v1.4-*.md
+/docs/迁移与验证报告.md
+/docs/明日之后合区名单-2020-2026.md
+
+# OS noise
+.DS_Store
+Thumbs.db

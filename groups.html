@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>try{var t=localStorage.getItem('gb_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+  <title>金条管家 v1.4 - 分组管理</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/groups.css">
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/assets/ui-refresh.css">
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <img class="brand__logo" src="/assets/logo.svg" alt="金条管家">
+        <span class="brand__text"><strong>金条管家</strong><small>JINTIAO MANAGER</small></span>
+      </a>
+      <nav class="side-nav" id="app-nav" aria-label="主导航"></nav>
+      <div class="sidebar__foot">
+        <div class="service-pill" id="servicePill"><span class="dot"></span><span id="serviceText">本地服务运行中</span></div>
+        <div class="sidebar__meta">v1.4 · 本地数据 · 离线可用</div>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">TEAM &amp; GROUPS</p>
+          <h1 class="page-title">分组管理</h1>
+          <p class="page-sub">按队伍整理角色，集中查看成员金条与本周任务进度；支持单账号移动、批量移动和任务勾选。</p>
+        </div>
+        <div class="page-head__actions">
+          <button type="button" class="btn btn-outline" id="refreshBtn">
+            <span data-icon="refresh"></span>刷新
+          </button>
+          <button type="button" class="btn btn-primary" id="createGroupBtn">
+            <span data-icon="plus"></span>创建分组
+          </button>
+        </div>
+      </header>
+
+      <section class="kpi-grid groups-kpis" aria-label="分组概览">
+        <div class="kpi">
+          <div class="kpi__icon indigo"><span data-icon="users"></span></div>
+          <div class="grow">
+            <div class="kpi__label">角色总数</div>
+            <div class="kpi__value" id="kpiAccounts">—</div>
+            <div class="kpi__hint" id="kpiAccountsHint">已识别到的全部角色</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+        <div class="kpi">
+          <div class="kpi__icon gold"><span data-icon="folder"></span></div>
+          <div class="grow">
+            <div class="kpi__label">分组数量</div>
+            <div class="kpi__value" id="kpiGroups">—</div>
+            <div class="kpi__hint" id="kpiGroupsHint">不含“未分配”</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+        <div class="kpi">
+          <div class="kpi__icon green"><span data-icon="checkCircle"></span></div>
+          <div class="grow">
+            <div class="kpi__label">已分组角色</div>
+            <div class="kpi__value" id="kpiGrouped">—</div>
+            <div class="kpi__hint" id="kpiGroupedHint">占全部角色 —</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+        <div class="kpi">
+          <div class="kpi__icon amber"><span data-icon="info"></span></div>
+          <div class="grow">
+            <div class="kpi__label">未分配角色</div>
+            <div class="kpi__value" id="kpiUnassigned">—</div>
+            <div class="kpi__hint" id="kpiUnassignedHint">可在下方移动到分组</div>
+          </div>
+          <span class="kpi__spark" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <section class="card task-overview" id="taskOverview" aria-label="本周任务进度" hidden>
+        <span class="task-overview__label">
+          <span class="head-icon" data-icon="sparkles"></span>
+          <span>本周任务</span>
+        </span>
+        <div class="task-strip" id="taskStrip" aria-label="各任务完成情况"></div>
+      </section>
+
+      <div class="inline-alert" id="inlineAlert" role="alert" hidden></div>
+
+      <section class="card groups-toolbar" aria-label="搜索角色">
+        <div class="search-box groups-search">
+          <span data-icon="search"></span>
+          <input type="text" id="groupSearch" class="input" placeholder="搜索角色名称…" aria-label="搜索角色名称" role="searchbox" autocomplete="off" spellcheck="false" maxlength="60">
+          <button type="button" class="icon-btn search-clear" id="searchClear" aria-label="清除搜索" hidden><span data-icon="x"></span></button>
+        </div>
+        <div class="groups-toolbar__meta" id="groupsToolbarMeta" aria-live="polite">正在加载…</div>
+      </section>
+
+      <section class="card selection-bar" id="selectionBar" aria-label="多选与批量移动" hidden>
+        <label class="selection-all" for="selectAll">
+          <input type="checkbox" class="task-check" id="selectAll" style="--task-color: var(--primary)">
+          <span>全选当前</span>
+        </label>
+        <span class="selection-count" id="selectionCount" aria-live="polite">已选 0 人</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="clearSelection" disabled>
+          <span data-icon="x"></span>清空
+        </button>
+        <div class="selection-bar__spacer"></div>
+        <div class="selection-bulk">
+          <label class="sr-only" for="bulkTarget">目标分组</label>
+          <select id="bulkTarget" class="select selection-target" disabled>
+            <option value="">移动到分组…</option>
+          </select>
+          <button type="button" class="btn btn-primary btn-sm" id="bulkMoveBtn" disabled>
+            <span data-icon="folder"></span>移动
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="bulkUnassignBtn" disabled>
+            <span data-icon="x"></span>移出分组
+          </button>
+        </div>
+      </section>
+
+      <div id="groupsContent">
+        <div class="groups-grid" id="groupsGrid"></div>
+        <div id="gridState" class="hidden" aria-live="polite"></div>
+      </div>
+
+      <p class="footer-note">
+        <span>点击成员「详情」可展开本周任务，勾选后立即保存。</span>
+        <span>删除分组不会删除角色，成员会自动回到「未分配」。</span>
+      </p>
+    </main>
+  </div>
+
+  <!-- 创建 / 编辑分组 -->
+  <div class="modal-backdrop" id="groupModal" role="dialog" aria-modal="true" aria-labelledby="groupModalTitle" aria-describedby="groupModalDesc" hidden>
+    <div class="modal group-modal">
+      <form id="groupForm" novalidate>
+        <div class="modal__head">
+          <div class="modal__icon is-gold" id="groupModalIcon" aria-hidden="true"></div>
+          <div class="grow">
+            <h2 class="modal__title" id="groupModalTitle">创建分组</h2>
+            <p class="modal__desc" id="groupModalDesc">给角色起一个分组名称，便于按队伍查看与批量移动。</p>
+          </div>
+          <button type="button" class="icon-btn modal__close" id="groupModalClose" aria-label="关闭">
+            <span data-icon="x"></span>
+          </button>
+        </div>
+        <div class="modal__body">
+          <div class="field">
+            <label class="field-label" for="groupName">分组名称 <span class="req" aria-hidden="true">*</span></label>
+            <input type="text" class="input" id="groupName" name="name" maxlength="40" required autocomplete="off" placeholder="例如：固定队">
+            <p class="field-error" id="groupNameError" role="alert" hidden></p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="groupNotes">分组备注 <span class="optional">选填</span></label>
+            <textarea class="textarea" id="groupNotes" name="notes" rows="3" maxlength="200" placeholder="例如：固定互带、每周日统一检查"></textarea>
+            <div class="field-meta"><span>用于标记分组用途，仅本地保存</span><span id="groupNotesCount">0 / 200</span></div>
+          </div>
+          <p class="form-error" id="groupFormError" role="alert" hidden></p>
+        </div>
+        <div class="modal__foot">
+          <button type="button" class="btn btn-outline" id="groupCancelBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="groupSaveBtn">
+            <span data-icon="check"></span><span id="groupSaveText">创建分组</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-root" class="toast-wrap"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/app.js"></script>
+  <script src="/assets/groups.js"></script>
+</body>
+</html>
