@@ -1,0 +1,60 @@
+/* 金条管家 · 跨文档 View Transitions 与页面切换过渡
+   ---------------------------------------------------------------------------
+   只负责切换时的动画，不改动任何静态布局：
+   - 主内容区（.app-main）旧内容淡出，新内容淡入并上移 12px → 0，约 260ms；
+   - 侧栏（.sidebar）保持稳定，只在快照里切换当前项高亮；
+   - 页面背景（root 快照）不参与淡入淡出，避免整页闪动；
+   - 支持 Cross-document View Transitions 的 Chromium 自动生效；
+     其他浏览器忽略这些规则，退化为普通 MPA 切换；
+   - prefers-reduced-motion: reduce 时关闭全部过渡动画。
+   页面预取 / 预渲染见 assets/navigation.js；SSE 延后见 assets/app.js。 */
+
+@view-transition {
+    navigation: auto;
+}
+
+/* 侧栏与主内容区各自成组；其余（body 背景等）留在 root 组。 */
+.sidebar { view-transition-name: app-sidebar; }
+.app-main { view-transition-name: app-main; }
+
+/* 根快照只有页面背景：不做动画，避免整页淡入淡出造成“刷新感”。 */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+/* 侧栏保持原位/原样：直接显示新快照，只有当前导航项的高亮随之切换。 */
+::view-transition-old(app-sidebar),
+::view-transition-new(app-sidebar) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+/* 旧主内容快速淡出，新主内容稍慢淡入并上移；总时长约 260ms。 */
+::view-transition-old(app-main) {
+    animation: gb-main-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+    mix-blend-mode: normal;
+}
+::view-transition-new(app-main) {
+    animation: gb-main-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    mix-blend-mode: normal;
+}
+
+@keyframes gb-main-out {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes gb-main-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 防晕动：关闭过渡动画，快照直接切换（浏览器仍可正常导航）。 */
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}

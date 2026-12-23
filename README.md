@@ -2,7 +2,7 @@
 
 本地优先的《明日之后》多角色金条 / 周常 / 英雄回归管理工具：一个 Go 可执行文件同时提供 Win32 启动器与本地 Web 后端，OCR 由随包的 Rust + ONNX 扫描器完成。界面离线可用，不依赖外部字体、CDN 或图表库。
 
-[GitHub 仓库](https://github.com/SunnyMelor/Gold-Bar-Butler) · [v1.5 主面板精简与稳定性修复](docs/v1.5-主面板精简与稳定性提升.md) · [v1.4 三页分离改版](docs/主面板与角色列表改版.md)
+[GitHub 仓库](https://github.com/SunnyMelor/Gold-Bar-Butler) · [主面板精简与稳定性修复](docs/v1.5-主面板精简与稳定性提升.md) · [品牌统一与丝滑切换](docs/v1.5-品牌统一与丝滑切换.md) · [品牌与图标说明](docs/品牌与图标说明.md)
 
 ![主面板（暗色）](docs/images/overview-dark.png)
 
@@ -56,6 +56,8 @@
 ### 其他特性
 
 - **暗 / 浅双主题**：默认黑夜模式，侧边栏底部（窄屏在顶栏）可切换并记住选择。
+- **统一且更简洁的 Logo**：墨绿圆角底 + 单块金条 + 一颗星芒；去掉领结、Au 999、三块叠金条、外圈、光晕与多余星点。网页侧栏、启动器、favicon、Windows 任务栏/窗口/资源管理器图标都来自同一份母版（`logo.svg → logo-256.png / app.ico → rsrc.syso`）。
+- **预加载 + 丝滑切页**：启动后立即 prefetch 其余 5 个页面与全部页面专用 CSS/JS；悬停/按下导航时 Chrome 以 `moderate` 预渲染目标页；跨文档 View Transitions 让主内容区淡入上移、侧栏保持稳定（约 260ms），尊重 `prefers-reduced-motion`。预渲染期间延后 SSE，不会重新占满连接池。
 - **简洁启动器黑夜模式**：头部新增「黑夜 / 白天」切换按钮，采用 Happy Hues 深色色卡（`#16161a` 背景、`#fffffe` 标题、`#94a1b2` 正文、`#7f5af0` 主按钮/高亮、`#2cb67d` 成功色等），选择保存在 `%APPDATA%\GoldbarButler\launcher.json`，重启后恢复；Windows 标题栏同步尝试切深色。
 - **打开面板可靠弹出**：解析默认 http 浏览器并以新窗口打开面板，自动恢复最小化的 Chrome/Edge 窗口并前置；优先聚焦本次新开的窗口，避免被停留在英雄回归等页面的旧窗口抢走焦点；已写详细日志。
 - **自适应布局**：桌面 1440 / 2560 与手机 390px 均可使用；角色表格在窄屏卡片内横向滚动。
@@ -166,10 +168,11 @@ docs/                      改版说明与演示截图
 
 ## 测试与验证
 
-- **Go 153 项测试函数**：`go test -count=1 ./...` 全部通过；`go vet ./...` 通过（含启动器主题/窗口选择、SSE 连接释放、主面板接口与英雄回归 UI 契约测试）。
+- **Go 159 项测试函数**：`go test -count=1 ./...` 全部通过；`go vet ./...` 通过（含启动器主题/窗口选择、SSE 连接释放、主面板接口、英雄回归 UI、品牌资源统一与页面预加载/转场契约测试）。
 - **前端算法**：`node scripts/test-hero-combo.mjs` 通过（窗口、下一次 3+3+6、状态机、提示文案）；`assets/*.js` 全部 `node --check`。
 - **浏览器验收**（无头 Chrome + CDP）：
   - 主面板：4 项 KPI、今日日程、萌芽摘要、7/30/90 区间切换与记忆、折线/柱状悬浮提示、明暗切换、无 console error、1440/390 无页面级横向溢出；连续 24 次跨页切换全部 < 200ms（含 120ms 等待）；
+  - 预加载与过渡：5 个路由 + 12 个页面专用资源预取；连续 24 次点击切换 Document 全部命中预取缓存、无卡顿；`pageswap`/`pagereveal` 均拿到 `ViewTransition`，主内容区 `gb-main-in`/`gb-main-out` 动画实际运行；真 prerender 激活（无 DevTools 环境）与 prerender 期间 SSE 延后均验证；`prefers-reduced-motion` 下动画关闭；
   - 英雄回归：账号在卡片/提醒/开始列表/计划中显示与搜索、账号为空显示「账号未填」、备注账号更新后 SSE 实时刷新；卡片精简后仍保留所有操作与规则；1440/390、明暗主题无 console error；
   - 角色列表：搜索/排序/视图/置顶/备注/文件夹/周常/封禁/删除/重置/导出/SSE/主题等 111 项断言通过。
 
@@ -191,6 +194,8 @@ docs/                      改版说明与演示截图
 - **英雄回归显示账号**：卡片、提醒、开始列表和 3+3+6 名单都展示账号（`accounts.notes`），搜索支持账号，空账号明确标记；追踪卡片去掉每张重复的长提示，高度约降 23%，信息更清爽。
 - **简洁启动器**：新增可记忆的黑夜模式（Happy Hues 深色色卡 + 深色标题栏）；修复「打开面板」不弹出：解析默认浏览器新开窗口并优先恢复/前置新窗口，旧窗口在其它页面时不再抢焦点。
 - **其它**：主面板视觉进一步收拢，页头改为简洁日期/同步/刷新；文档截图全部换成合成演示数据；新增 SSE 生命周期、启动器主题/窗口选择等回归测试。
+- **追加 · 品牌统一**：任务栏/窗口图标此前仍来自旧 `rsrc.syso` 的蓝底双金条，与网页/启动器不一致；Logo 进一步简化为「墨绿底 + 单块金条 + 一颗星芒」，逐尺寸重渲 `logo-256.png` 与 7 帧 `app.ico`，用 `rsrc` 重建 `rsrc.syso` 后重建 exe；网页侧栏、启动器、favicon、任务栏/窗口图标统一为同一母版。
+- **追加 · 预加载与丝滑切换**：新增 `assets/navigation.js`（立即 prefetch 全部其它页面与页面专用资源、悬停 moderate prerender、无 Speculation Rules 时回退 link prefetch）与 `assets/transitions.css`（跨文档 View Transitions：侧栏稳定、主内容区 160/260ms 淡出淡入上移、reduced-motion 关闭）；`app.js` 在 `document.prerendering` 时延后 SSE，激活后只连接一次。连续 24 次切页 Document 全命中预取缓存，点击到数据就绪 115–204ms。
 
 ### v1.4 · 2026-12-22 界面改版
 - 主面板精简为四项指标 + 金条总量走势 + 每日变化 + GitHub 仓库入口；新增 `GET /api/overview` 与手写 SVG 图表。

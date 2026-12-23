@@ -920,6 +920,7 @@
     /* ---------- Realtime bridge (local Socket.IO shim over SSE) ---------- */
     const realtimeHandlers = {};
     let realtimeSocket = null;
+    let realtimePrerenderHooked = false;
     const REALTIME_EVENTS = ['initial_data', 'data_updated', 'update_single_account', 'export_progress', 'export_finished', 'initialization_progress', 'initialization_finished', 'initialization_failed', 'connect', 'disconnect'];
 
     function realtimeOn(event, handler) {
@@ -942,6 +943,21 @@
 
     function connectRealtime() {
         if (realtimeSocket || typeof window.io === 'undefined') return realtimeSocket;
+        // A prerendered page has not been shown yet: opening the SSE stream
+        // now would make every speculative prerender hold one of Chromium's
+        // six HTTP/1.1 connections per origin (and cancelled prerenders could
+        // pile up).  Wait for the activation event, then connect exactly once.
+        // Normal loads do not have document.prerendering and connect as before.
+        if (document.prerendering) {
+            if (!realtimePrerenderHooked) {
+                realtimePrerenderHooked = true;
+                document.addEventListener('prerenderingchange', function () {
+                    realtimePrerenderHooked = false;
+                    connectRealtime();
+                }, { once: true });
+            }
+            return null;
+        }
         try {
             realtimeSocket = window.io();
             REALTIME_EVENTS.forEach(function (event) {
