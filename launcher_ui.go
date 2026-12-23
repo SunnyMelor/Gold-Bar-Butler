@@ -79,7 +79,7 @@ type LauncherUI struct {
 func newLauncherUI(l *Launcher) (*LauncherUI, error) {
 	ui := &LauncherUI{
 		launcher:    l,
-		theme:       loadLauncherTheme(),
+		theme:       loadLauncherThemeForBase(l.baseDir),
 		serverText:  "未启动",
 		serverTone:  toneMuted,
 		scannerText: "未启动",
@@ -333,7 +333,11 @@ func (u *LauncherUI) toggleTheme() {
 	// Queue the full-window repaint before touching the disk so the theme
 	// switch is immediate even if the preference file is slow to write.
 	u.refresh()
-	if err := saveLauncherTheme(next); err != nil {
+	baseDir := ""
+	if u.launcher != nil {
+		baseDir = u.launcher.baseDir
+	}
+	if err := saveLauncherThemeForBase(baseDir, next); err != nil {
 		if u.launcher != nil {
 			u.launcher.logf("保存主题设置失败（本次切换已生效，重启后可能无法保留）: %v", err)
 		}

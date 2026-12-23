@@ -416,3 +416,67 @@ func TestApplyLauncherTitleBarThemeIsSafeWithoutWindow(t *testing.T) {
 	applyLauncherTitleBarTheme(0, launcherThemeDark)
 	applyLauncherTitleBarTheme(0, launcherThemeLight)
 }
+
+// The elevated launcher can be denied access to %APPDATA%\GoldbarButler (the
+// reported "主题没保存" bug) while the program directory next to records.db and
+// logs stays writable. Saving must fall back there and survive a restart.
+func TestLauncherThemePersistsInBaseDirWhenAppDataDenied(t *testing.T) {
+	appData := t.TempDir()
+	if err := os.WriteFile(filepath.Join(appData, "GoldbarButler"), []byte("blocker"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("APPDATA", appData)
+	baseDir := t.TempDir()
+
+	if err := saveLauncherThemeForBase(baseDir, launcherThemeDark); err != nil {
+		t.Fatalf("saveLauncherThemeForBase with blocked AppData: %v", err)
+	}
+	path := filepath.Join(baseDir, "launcher.json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("fallback preference file missing: %v", err)
+	}
+	var prefs launcherPreferences
+	if err := json.Unmarshal(data, &prefs); err != nil || prefs.Theme != "dark" {
+		t.Fatalf("fallback preference = %q (err=%v), want dark", data, err)
+	}
+	// Simulates restarting the launcher: only the base directory is needed.
+	if got := loadLauncherThemeForBase(baseDir); got != launcherThemeDark {
+		t.Fatalf("theme after simulated restart = %v, want dark", got)
+	}
+	// Switching back must persist too (both directions, not just dark).
+	if err := saveLauncherThemeForBase(baseDir, launcherThemeLight); err != nil {
+		t.Fatalf("save light fallback: %v", err)
+	}
+	if got := loadLauncherThemeForBase(baseDir); got != launcherThemeLight {
+		t.Fatalf("theme after switching back = %v, want light", got)
+	}
+	// AppData is still blocked and untouched; the old loader remains light.
+	if got := loadLauncherTheme(); got != launcherThemeLight {
+		t.Fatalf("AppData-only loader = %v, want light fallback", got)
+	}
+}
+
+// When both stores exist, the program-directory file wins; a corrupt fallback
+// file must not mask a valid AppData preference.
+func TestLauncherThemeBaseDirWinsAndCorruptFallbackIsIgnored(t *testing.T) {
+	appData := t.TempDir()
+	t.Setenv("APPDATA", appData)
+	if err := saveLauncherTheme(launcherThemeDark); err != nil {
+		t.Fatalf("save AppData dark: %v", err)
+	}
+	baseDir := t.TempDir()
+	basePath := filepath.Join(baseDir, "launcher.json")
+	if err := saveLauncherThemeFile(basePath, launcherThemeLight); err != nil {
+		t.Fatalf("save base light: %v", err)
+	}
+	if got := loadLauncherThemeForBase(baseDir); got != launcherThemeLight {
+		t.Fatalf("loadLauncherThemeForBase = %v, want the base-dir light preference", got)
+	}
+	if err := os.WriteFile(basePath, []byte("{not-json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := loadLauncherThemeForBase(baseDir); got != launcherThemeDark {
+		t.Fatalf("loadLauncherThemeForBase with corrupt base file = %v, want AppData dark fallback", got)
+	}
+}

@@ -18,6 +18,8 @@ __pycache__/
 *.db-wal
 /金条管家.exe
 /金条管家.exe~
+# Launcher UI preference (light/dark) written next to records.db
+/launcher.json
 
 # Local-only historical reports and screenshots (may contain real account data)
 /docs/screenshots/

@@ -261,6 +261,12 @@ func (v *launcherView) paint(canvas *walk.Canvas, _ walk.Rectangle) error {
 		v.text(canvas, "自动准备服务，无需手动输入网址", v.fonts.meta, pal.Muted,
 			walk.Rectangle{X: hintX, Y: actionTop + v.px(23), Width: hintW, Height: v.px(18)}, textRight)
 	}
+	// Make the whole action row from the button through the explanatory hint
+	// clickable. Users naturally click the "在默认浏览器中打开面板" label, and
+	// a missed click there previously gave no feedback at all.
+	v.hits = append(v.hits, viewHit{id: "open", bounds: walk.Rectangle{
+		X: openRect.X, Y: actionTop, Width: w - margin - openRect.X, Height: actionH,
+	}})
 
 	// ---------------------------------------------------------- utility actions
 	utilTop := actionTop + actionH + v.px(12)

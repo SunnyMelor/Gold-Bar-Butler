@@ -2,7 +2,7 @@
 
 本地优先的《明日之后》多角色金条 / 周常 / 英雄回归管理工具：一个 Go 可执行文件同时提供 Win32 启动器与本地 Web 后端，OCR 由随包的 Rust + ONNX 扫描器完成。界面离线可用，不依赖外部字体、CDN 或图表库。
 
-[GitHub 仓库](https://github.com/SunnyMelor/Gold-Bar-Butler) · [主面板精简与稳定性修复](docs/v1.5-主面板精简与稳定性提升.md) · [品牌统一与丝滑切换](docs/v1.5-品牌统一与丝滑切换.md) · [品牌与图标说明](docs/品牌与图标说明.md)
+[GitHub 仓库](https://github.com/SunnyMelor/Gold-Bar-Butler) · [主面板精简与稳定性修复](docs/v1.5-主面板精简与稳定性提升.md) · [品牌统一与丝滑切换](docs/v1.5-品牌统一与丝滑切换.md) · [主题持久化与打开面板修复](docs/v1.5-主题持久化与打开面板修复.md) · [品牌与图标说明](docs/品牌与图标说明.md)
 
 ![主面板（暗色）](docs/images/overview-dark.png)
 
@@ -58,8 +58,8 @@
 - **暗 / 浅双主题**：默认黑夜模式，侧边栏底部（窄屏在顶栏）可切换并记住选择。
 - **统一且更简洁的 Logo**：墨绿圆角底 + 单块金条 + 一颗星芒；去掉领结、Au 999、三块叠金条、外圈、光晕与多余星点。网页侧栏、启动器、favicon、Windows 任务栏/窗口/资源管理器图标都来自同一份母版（`logo.svg → logo-256.png / app.ico → rsrc.syso`）。
 - **预加载 + 丝滑切页**：启动后立即 prefetch 其余 5 个页面与全部页面专用 CSS/JS；悬停/按下导航时 Chrome 以 `moderate` 预渲染目标页；跨文档 View Transitions 让主内容区淡入上移、侧栏保持稳定（约 260ms），尊重 `prefers-reduced-motion`。预渲染期间延后 SSE，不会重新占满连接池。
-- **简洁启动器黑夜模式**：头部新增「黑夜 / 白天」切换按钮，采用 Happy Hues 深色色卡（`#16161a` 背景、`#fffffe` 标题、`#94a1b2` 正文、`#7f5af0` 主按钮/高亮、`#2cb67d` 成功色等），选择保存在 `%APPDATA%\GoldbarButler\launcher.json`，重启后恢复；Windows 标题栏同步尝试切深色。
-- **打开面板可靠弹出**：解析默认 http 浏览器并以新窗口打开面板，自动恢复最小化的 Chrome/Edge 窗口并前置；优先聚焦本次新开的窗口，避免被停留在英雄回归等页面的旧窗口抢走焦点；已写详细日志。
+- **简洁启动器黑夜模式（持久化）**：头部新增「黑夜 / 白天」切换按钮，采用 Happy Hues 深色色卡（`#16161a` 背景、`#fffffe` 标题、`#94a1b2` 正文、`#7f5af0` 主按钮/高亮、`#2cb67d` 成功色等）；选择同时写入程序目录 `launcher.json` 与 `%APPDATA%\GoldbarButler\launcher.json`，重启后恢复；任一目录不可写时用另一个，Windows 标题栏同步尝试切深色。**exe / 一键启动.bat 已提升为 Medium 完整性（构建脚本自动处理）**，避免沙箱/工作目录的 Low 标签让启动器写不了 AppData。
+- **打开面板可靠弹出**：解析默认 http 浏览器并以新窗口打开面板，自动恢复最小化的 Chrome/Edge 窗口并前置；优先聚焦本次新开的窗口，避免被停留在英雄回归等页面的旧窗口抢走焦点。**若启动器确实以管理员/High 完整性运行**，额外提供 `runas /trustlevel:0x20000 → cmd /c start <url>` 的普通用户权限通道；普通/Medium 完整性下则直接新开 Chrome 窗口。已写详细日志，并把按钮右侧说明文字也设为可点击。
 - **自适应布局**：桌面 1440 / 2560 与手机 390px 均可使用；角色表格在窄屏卡片内横向滚动。
 - **实时同步**：数据变化通过本地 SSE 推送到各页面，另有低频对账兜底。
 - **完全本地**：数据库、日志、导出、截图都在本机；不需要登录或联网。
@@ -112,7 +112,7 @@ pwsh scripts/build.ps1
 ## 数据与隐私
 
 - 所有业务数据保存在本机 `records.db`（SQLite）：角色、金条历史、周常、封禁、英雄回归状态、分组、萌芽计划等。
-- 启动器的黑夜/白天偏好单独保存在 `%APPDATA%\GoldbarButler\launcher.json`，不写入项目目录，也不写入 `records.db`；不修改注册表。
+- 启动器的黑夜/白天偏好保存在程序目录 `launcher.json`（与 `records.db`、`logs/` 同级），并同步尝试 `%APPDATA%\GoldbarButler\launcher.json`；不写入 `records.db`，不修改注册表。任一位置不可写时自动使用另一个，两个都不可写才回退默认主题。`金条管家.exe` 与 `一键启动.bat` 需保持 **Medium 完整性**（`scripts/build.ps1` 会自动执行 `icacls /setintegritylevel Medium`；若被外部工具降成 Low，启动器将无法写 AppData 或正常启动浏览器）。
 - 日志在 `logs/`，CSV 与日志压缩包在 `downloads/`，扫描器报表/截图在 `onnx/`。
 - **公开仓库不包含**：`records.db`、`logs/`、`downloads/`、`backup/`、`.research/`、个人历史截图与真实 OCR 报表；这些路径已写入 `.gitignore`。
 - 文档与 README 中的截图全部来自独立演示库：角色名替换为 `示例01…示例32`，账号备注与真实数据已清空。
@@ -168,7 +168,7 @@ docs/                      改版说明与演示截图
 
 ## 测试与验证
 
-- **Go 159 项测试函数**：`go test -count=1 ./...` 全部通过；`go vet ./...` 通过（含启动器主题/窗口选择、SSE 连接释放、主面板接口、英雄回归 UI、品牌资源统一与页面预加载/转场契约测试）。
+- **Go 171 项测试函数**：`go test -count=1 ./...` 全部通过；`go vet ./...` 通过（含启动器主题/窗口选择、管理员降权打开面板、SSE 连接释放、主面板接口、英雄回归 UI、品牌资源统一与页面预加载/转场契约测试）。
 - **前端算法**：`node scripts/test-hero-combo.mjs` 通过（窗口、下一次 3+3+6、状态机、提示文案）；`assets/*.js` 全部 `node --check`。
 - **浏览器验收**（无头 Chrome + CDP）：
   - 主面板：4 项 KPI、今日日程、萌芽摘要、7/30/90 区间切换与记忆、折线/柱状悬浮提示、明暗切换、无 console error、1440/390 无页面级横向溢出；连续 24 次跨页切换全部 < 200ms（含 120ms 等待）；
@@ -196,6 +196,9 @@ docs/                      改版说明与演示截图
 - **其它**：主面板视觉进一步收拢，页头改为简洁日期/同步/刷新；文档截图全部换成合成演示数据；新增 SSE 生命周期、启动器主题/窗口选择等回归测试。
 - **追加 · 品牌统一**：任务栏/窗口图标此前仍来自旧 `rsrc.syso` 的蓝底双金条，与网页/启动器不一致；Logo 进一步简化为「墨绿底 + 单块金条 + 一颗星芒」，逐尺寸重渲 `logo-256.png` 与 7 帧 `app.ico`，用 `rsrc` 重建 `rsrc.syso` 后重建 exe；网页侧栏、启动器、favicon、任务栏/窗口图标统一为同一母版。
 - **追加 · 预加载与丝滑切换**：新增 `assets/navigation.js`（立即 prefetch 全部其它页面与页面专用资源、悬停 moderate prerender、无 Speculation Rules 时回退 link prefetch）与 `assets/transitions.css`（跨文档 View Transitions：侧栏稳定、主内容区 160/260ms 淡出淡入上移、reduced-motion 关闭）；`app.js` 在 `document.prerendering` 时延后 SSE，激活后只连接一次。连续 24 次切页 Document 全命中预取缓存，点击到数据就绪 115–204ms。
+- **追加 · 主题持久化修复**：真机根因是 `Desktop\1` 目录与 `金条管家.exe`、`一键启动.bat` 被标为 **Low Mandatory Level**，启动器进程以 Low 完整性运行，`%APPDATA%\Roaming` 写入被拒（日志：`创建配置目录失败: Access is denied`），所以「切到黑夜后重启变回浅色」。现在 `exe`/`bat` 已用 `icacls /setintegritylevel Medium` 提升（`build.ps1` 自动执行），并新增程序目录 `launcher.json` + AppData 双存储（任一成功即保存、读取优先程序目录、损坏回退）；当前两处都已落盘 dark。Medium 启动器真实点击实测两处同时写入成功。
+- **追加 · 打开面板修复**：同一 Low 完整性根因下，启动器直接启动的 Chrome 因读不了用户配置（Crashpad settings.dat 拒绝访问，退出码 0x80000003）而静默退出，所以新窗口不出现、只能回退旧「角色列表」窗口。提升 exe/bat 到 Medium 后，真实点击已创建新的「金条管家 v1.5 - 主面板」Chrome 窗口；另保留管理员/High 完整性下的 `runas /trustlevel:0x20000 'cmd.exe /c start <url>'` 兜底与 3.5s 标题等待；把「打开面板」右侧说明文字整行设为可点击，`openDashboard` 入口即写日志。
+- **追加 · 切换过渡打磨**：由旧/新内容同时半透明叠化，改为「旧页 90ms 快速淡出 → 新页延迟 60ms、185ms 淡入上移 10px」的 fade-through；冻结 View Transition 组的尺寸补间，避免不同高度页面切换时拉伸；首帧就画好侧栏导航，避免过渡瞬间侧栏缺链接；继续保留侧栏静止与 reduced-motion 降级。
 
 ### v1.4 · 2026-12-22 界面改版
 - 主面板精简为四项指标 + 金条总量走势 + 每日变化 + GitHub 仓库入口；新增 `GET /api/overview` 与手写 SVG 图表。

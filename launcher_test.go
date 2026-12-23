@@ -621,6 +621,7 @@ func TestResolveDefaultBrowserRealRegistry(t *testing.T) {
 type browserPipelineStub struct {
 	browser    defaultBrowser
 	resolveErr error
+	elevated   bool
 
 	startCalls  int
 	startedExe  string
@@ -631,10 +632,17 @@ type browserPipelineStub struct {
 	shellMethod string
 	shellErr    error
 
+	limitedCalls int
+	limitedURL   string
+	limitedErr   error
+
 	waitCalls       int
 	waitedPreferred string
 	waitedTimeout   time.Duration
 	window          browserWindowOutcome
+
+	limitedWaitCalls int
+	limitedWindow    browserWindowOutcome
 }
 
 // installBrowserPipelineStubs replaces the pipeline seams for one test.
@@ -645,12 +653,20 @@ func installBrowserPipelineStubs(t *testing.T, s *browserPipelineStub) {
 	oldShell := shellOpenURLFunc
 	oldWait := waitForLaunchedBrowserWindow
 	oldBefore := snapshotWindowsBeforeLaunch
+	oldElevated := processIsElevated
+	oldHighIntegrity := processHighIntegrity
+	oldLimited := launchBrowserLimited
+	oldLimitedWait := waitForLimitedBrowserWindow
 	t.Cleanup(func() {
 		defaultBrowserResolver = oldResolve
 		startBrowserLauncher = oldStart
 		shellOpenURLFunc = oldShell
 		waitForLaunchedBrowserWindow = oldWait
 		snapshotWindowsBeforeLaunch = oldBefore
+		processIsElevated = oldElevated
+		processHighIntegrity = oldHighIntegrity
+		launchBrowserLimited = oldLimited
+		waitForLimitedBrowserWindow = oldLimitedWait
 	})
 	if s.shellMethod == "" {
 		s.shellMethod = "ShellExecute"
@@ -670,11 +686,24 @@ func installBrowserPipelineStubs(t *testing.T, s *browserPipelineStub) {
 		return s.shellMethod, nil
 	}
 	snapshotWindowsBeforeLaunch = func() map[uintptr]struct{} { return nil }
+	processIsElevated = func() bool { return s.elevated }
+	processHighIntegrity = func() bool { return false }
+	launchBrowserLimited = func(url, batchDir string) error {
+		s.limitedCalls++
+		s.limitedURL = url
+		return s.limitedErr
+	}
 	waitForLaunchedBrowserWindow = func(preferredExe string, timeout time.Duration, _ func(string, ...any), _ map[uintptr]struct{}) browserWindowOutcome {
 		s.waitCalls++
 		s.waitedPreferred = preferredExe
 		s.waitedTimeout = timeout
 		return s.window
+	}
+	waitForLimitedBrowserWindow = func(preferredExe string, timeout time.Duration, _ func(string, ...any), _ map[uintptr]struct{}) browserWindowOutcome {
+		s.limitedWaitCalls++
+		s.waitedPreferred = preferredExe
+		s.waitedTimeout = timeout
+		return s.limitedWindow
 	}
 }
 
@@ -1032,5 +1061,82 @@ func TestOpenDashboardLogsFailureWithoutReplacingSeam(t *testing.T) {
 	}
 	if strings.Contains(log, "打开面板流程完成") {
 		t.Errorf("failure path logged the success completion line:\n%s", log)
+	}
+}
+
+// Real-machine regression: the launcher runs elevated (High integrity). A
+// direct Chrome --new-window / ShellExecute from that token was silently
+// ignored, so the elevated branch must use the de-elevated runas channel and
+// focus the resulting (possibly existing) browser window.
+func TestOpenDashboardInBrowserElevatedUsesLimitedTokenChannel(t *testing.T) {
+	stub := &browserPipelineStub{
+		browser:  chromeBrowserFixture,
+		elevated: true,
+		limitedWindow: browserWindowOutcome{
+			Found: true, Title: "金条管家 v1.5 - 主面板 - Google Chrome",
+			Kind: browserWindowKindDashboard, Restored: true, Foreground: true,
+			Wait: 240 * time.Millisecond,
+		},
+	}
+	installBrowserPipelineStubs(t, stub)
+	logf, logs := captureBrowserLogs()
+
+	out := openDashboardInBrowser(dashboardTestURL, logf, t.TempDir())
+	if !out.OK || !out.Launched || out.Method != limitedTokenLaunchMethod {
+		t.Fatalf("outcome = %+v, want OK/Launched via %s", out, limitedTokenLaunchMethod)
+	}
+	if stub.startCalls != 0 {
+		t.Fatalf("elevated branch called startBrowserLauncher %d times; want 0 (direct high-token launch is unreliable)", stub.startCalls)
+	}
+	if stub.limitedCalls != 1 || stub.limitedURL != dashboardTestURL {
+		t.Fatalf("limited launch calls=%d url=%q, want one %q", stub.limitedCalls, stub.limitedURL, dashboardTestURL)
+	}
+	if stub.shellURLs != nil && len(stub.shellURLs) != 0 {
+		t.Fatalf("elevated limited launch unexpectedly fell back to ShellExecute: %v", stub.shellURLs)
+	}
+	if stub.limitedWaitCalls != 1 || stub.waitCalls != 0 {
+		t.Fatalf("limitedWaitCalls=%d waitCalls=%d, want 1/0", stub.limitedWaitCalls, stub.waitCalls)
+	}
+	if !out.Window.Foreground || !out.Window.Restored {
+		t.Fatalf("window outcome = %+v, want restored+foreground", out.Window)
+	}
+	log := strings.Join(*logs, "\n")
+	for _, want := range []string{
+		"检测到启动器以管理员身份运行", "runas /trustlevel", "普通用户权限",
+		"已通过普通用户权限请求浏览器打开面板", "已找到金条管家页面窗口", "已从最小化恢复并已前置",
+	} {
+		if !strings.Contains(log, want) {
+			t.Errorf("logs missing %q:\n%s", want, log)
+		}
+	}
+}
+
+// If the de-elevated helper itself fails (policy disabled runas, timeout, …),
+// keep the existing direct/ShellExecute fallbacks instead of giving up.
+func TestOpenDashboardInBrowserElevatedLimitedFailureFallsBack(t *testing.T) {
+	stub := &browserPipelineStub{
+		browser:    chromeBrowserFixture,
+		elevated:   true,
+		limitedErr: errors.New("runas limited refused"),
+		window: browserWindowOutcome{
+			Found: true, Title: "金条管家 v1.5 - 主面板 - Google Chrome",
+			Kind: browserWindowKindDashboard, Foreground: true, Wait: 120 * time.Millisecond,
+		},
+	}
+	installBrowserPipelineStubs(t, stub)
+	logf, logs := captureBrowserLogs()
+
+	out := openDashboardInBrowser(dashboardTestURL, logf, t.TempDir())
+	if !out.OK || out.Method != "chromium --new-window" {
+		t.Fatalf("outcome = %+v, want fallback to chromium --new-window", out)
+	}
+	if stub.limitedCalls != 1 || stub.startCalls != 1 || stub.waitCalls != 1 {
+		t.Fatalf("calls limited=%d start=%d wait=%d, want 1/1/1", stub.limitedCalls, stub.startCalls, stub.waitCalls)
+	}
+	log := strings.Join(*logs, "\n")
+	for _, want := range []string{"普通用户权限打开浏览器失败", "runas limited refused", "已用默认浏览器 Google Chrome 启动新窗口"} {
+		if !strings.Contains(log, want) {
+			t.Errorf("logs missing %q:\n%s", want, log)
+		}
 	}
 }

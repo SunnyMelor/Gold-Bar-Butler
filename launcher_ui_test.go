@@ -165,6 +165,16 @@ func TestToggleThemeToleratesPersistenceFailure(t *testing.T) {
 	t.Setenv("APPDATA", appData)
 
 	baseDir := t.TempDir()
+	// Block the program-directory fallback too, otherwise the toggle would
+	// legitimately persist there (the fallback that fixes the real reported
+	// bug when %APPDATA% is denied for the elevated launcher).
+	blocker := filepath.Join(baseDir, "launcher.json")
+	if err := os.MkdirAll(blocker, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(blocker, "block"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	logger := newLogger("launcher", baseDir, false)
 	l := &Launcher{baseDir: baseDir, logger: logger}
 	ui := &LauncherUI{launcher: l, theme: launcherThemeLight}
@@ -184,5 +194,45 @@ func TestToggleThemeToleratesPersistenceFailure(t *testing.T) {
 	ui.toggleTheme()
 	if ui.theme != launcherThemeLight {
 		t.Fatalf("theme after second toggle = %v, want light", ui.theme)
+	}
+}
+
+// Real-machine regression: the launcher is elevated and Windows denies writes
+// to %APPDATA%\GoldbarButler. Clicking 黑夜 must still save to the program
+// directory and come back dark after a restart.
+func TestThemeButtonClickPersistsInBaseDirWhenAppDataDenied(t *testing.T) {
+	appData := t.TempDir()
+	if err := os.WriteFile(filepath.Join(appData, "GoldbarButler"), []byte("blocker"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("APPDATA", appData)
+	baseDir := t.TempDir()
+	logger := newLogger("launcher", baseDir, false)
+	l := &Launcher{baseDir: baseDir, logger: logger}
+	ui := &LauncherUI{launcher: l, theme: launcherThemeLight}
+	l.ui = ui
+	hit := walk.Rectangle{X: 630, Y: 24, Width: 88, Height: 30}
+	view := &launcherView{ui: ui, hits: []viewHit{{id: themeToggleID, bounds: hit}}}
+	x, y := hit.X+hit.Width/2, hit.Y+hit.Height/2
+
+	view.onMouseDown(x, y, walk.LeftButton)
+	view.onMouseUp(x, y, walk.LeftButton)
+	if ui.theme != launcherThemeDark {
+		t.Fatalf("theme after click = %v, want dark", ui.theme)
+	}
+	if got := loadLauncherThemeForBase(baseDir); got != launcherThemeDark {
+		t.Fatalf("persisted theme after click = %v, want dark from the base-dir fallback", got)
+	}
+	if _, err := os.Stat(filepath.Join(baseDir, "launcher.json")); err != nil {
+		t.Fatalf("base-dir preference file was not created: %v", err)
+	}
+	if log := readAppLog(t, l); strings.Contains(log, "保存主题设置失败") {
+		t.Fatalf("theme save unexpectedly reported failure:\n%s", log)
+	}
+	// A second click flips back and persists light there too.
+	view.onMouseDown(x, y, walk.LeftButton)
+	view.onMouseUp(x, y, walk.LeftButton)
+	if got := loadLauncherThemeForBase(baseDir); got != launcherThemeLight {
+		t.Fatalf("persisted theme after second click = %v, want light", got)
 	}
 }

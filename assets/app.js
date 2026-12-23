@@ -860,7 +860,7 @@
         if (!nav) return;
         const here = normalizePath(location.pathname);
         const list = (items && items.length ? items : FALLBACK_META.nav);
-        nav.innerHTML = '<div class="side-label">工作台</div>' + list.map(function (item) {
+        const html = '<div class="side-label">工作台</div>' + list.map(function (item) {
             const active = here === normalizePath(item.href);
             const badge = item.key === 'hero-return'
                 ? '<span class="side-link__badge' + (heroBadge > 0 ? '' : ' hidden') + '" data-hero-badge>' + heroBadge + '</span>'
@@ -868,6 +868,12 @@
             return '<a class="side-link' + (active ? ' is-active' : '') + '" href="' + escapeHtml(item.href) + '"' + (active ? ' aria-current="page"' : '') + '>' +
                 icon(item.icon || 'info') + '<span>' + escapeHtml(item.label) + '</span>' + badge + '</a>';
         }).join('');
+        // navigation.js may already have painted the same fallback navigation
+        // before first paint (so the View Transition snapshot has a sidebar).
+        // Replacing identical markup would only reset hover/focus state.
+        if (nav.__gbHtml === html) return;
+        nav.__gbHtml = html;
+        nav.innerHTML = html;
     }
 
     function setHeroBadge(count, options) {
@@ -972,6 +978,13 @@
     function realtimeConnected() {
         return !!(realtimeSocket && realtimeSocket.connected);
     }
+
+    // Paint the sidebar navigation before the first frame.  The new document's
+    // View Transition snapshot is taken at first paint; waiting for /api/meta
+    // would leave the sidebar empty (no nav links) during the transition.
+    // getMeta() still refreshes it right after, using the server's nav if it
+    // ever differs from the built-in fallback.
+    renderNav(FALLBACK_META.nav);
 
     window.GB = {
         icon: icon,

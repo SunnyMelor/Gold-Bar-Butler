@@ -1139,6 +1139,11 @@ func (l *Launcher) noteHotkeyConflict() {
 // the pipeline (and this hook) entirely.
 var activeBrowserLogf func(format string, args ...any)
 
+// activeBrowserBatchDir is the writable directory used for the temporary
+// restricted-token batch when the launcher itself runs elevated. openDashboard
+// points it at <baseDir>/logs for the duration of the call.
+var activeBrowserBatchDir string
+
 // Seams for the dashboard browser-open pipeline. Production uses the real
 // implementations; tests replace them to exercise the orchestration (default
 // browser -> new-window launch -> ShellExecute fallback -> window focus)
@@ -1198,7 +1203,7 @@ func browserMethodForFamily(family browserFamily) string {
 // open a real browser window). The production implementation is
 // openDashboardInBrowser below.
 var openURLForLauncher = func(url string) bool {
-	return openDashboardInBrowser(url, activeBrowserLogf).OK
+	return openDashboardInBrowser(url, activeBrowserLogf, activeBrowserBatchDir).OK
 }
 
 // openDashboardInBrowser is the production "打开面板" pipeline:
@@ -1219,7 +1224,7 @@ var openURLForLauncher = func(url string) bool {
 // Every step is reported through logf (nil-safe). The returned OK only says
 // the URL was handed to a browser; window focus is best-effort and reported
 // separately in Window so the log never claims more than actually happened.
-func openDashboardInBrowser(url string, logf func(format string, args ...any)) browserOpenOutcome {
+func openDashboardInBrowser(url string, logf func(format string, args ...any), batchDir ...string) browserOpenOutcome {
 	log := func(format string, args ...any) {
 		if logf != nil {
 			logf(format, args...)
@@ -1228,6 +1233,10 @@ func openDashboardInBrowser(url string, logf func(format string, args ...any)) b
 	var out browserOpenOutcome
 	out.Browser = "系统默认浏览器"
 	before := snapshotWindowsBeforeLaunch()
+	tempDir := ""
+	if len(batchDir) > 0 {
+		tempDir = batchDir[0]
+	}
 
 	browser, resolveErr := defaultBrowserResolver()
 	haveBrowser := resolveErr == nil && strings.TrimSpace(browser.ExePath) != ""
@@ -1242,6 +1251,36 @@ func openDashboardInBrowser(url string, logf func(format string, args ...any)) b
 		out.ProgID = browser.ProgID
 		out.ExePath = browser.ExePath
 		log("已解析默认 http 浏览器: %s（%s，ProgId=%s）；注册命令: %s", out.Browser, browser.ExePath, browser.ProgID, browser.Command)
+	}
+
+	// When the launcher is elevated, starting Chrome/ShellExecute directly
+	// inherits the administrator token. Chrome then ignores --new-window or
+	// opens a background tab in the existing medium-integrity window, which
+	// looks like "打开面板没反应" even though the process launch reported OK.
+	// Use a restricted (Basic User) runas channel first so the browser opens
+	// in the normal user context, then our window restore/focus pass below
+	// brings it to the foreground.
+	limitedLaunch := false
+	if useLimitedTokenLaunch() {
+		if processIsElevated() || processHighIntegrity() {
+			log("检测到启动器以管理员身份运行：改用普通用户权限的浏览器启动通道（runas /trustlevel），避免浏览器被管理员上下文静默拦截。")
+		} else {
+			log("已启用普通用户权限的浏览器启动通道（runas /trustlevel，用于诊断/兼容模式）。")
+		}
+		if err := launchBrowserLimited(url, tempDir); err != nil {
+			out.LaunchError = err
+			log("普通用户权限打开浏览器失败（%v），继续尝试常规启动方式。", err)
+		} else {
+			out.OK = true
+			out.Launched = true
+			out.Method = limitedTokenLaunchMethod
+			out.Args = []string{url}
+			limitedLaunch = true
+			log("已通过普通用户权限请求浏览器打开面板（%s）: %s", out.Method, url)
+		}
+	}
+
+	if !out.OK && haveBrowser {
 		if args, ok := browser.newWindowArgs(url); ok {
 			out.Method = browserMethodForFamily(browser.Family)
 			out.Args = args
@@ -1279,7 +1318,12 @@ func openDashboardInBrowser(url string, logf func(format string, args ...any)) b
 	if haveBrowser {
 		preferredExe = browser.ExePath
 	}
-	window := waitForLaunchedBrowserWindow(preferredExe, dashboardWindowWaitTimeout, logf, before)
+	var window browserWindowOutcome
+	if limitedLaunch {
+		window = waitForLimitedBrowserWindow(preferredExe, dashboardWindowWaitTimeout, logf, before)
+	} else {
+		window = waitForLaunchedBrowserWindow(preferredExe, dashboardWindowWaitTimeout, logf, before)
+	}
 	out.Window = window
 	if window.Found {
 		label := "其他浏览器窗口"
@@ -1307,11 +1351,13 @@ func (l *Launcher) openDashboard() {
 	if l.closing.Load() {
 		return
 	}
+	l.log("收到打开面板请求，正在确认 Web 服务...")
 	// The old handler launched the URL immediately even when the web server
 	// was stopped, which only produced a browser error page and looked like
 	// the button did nothing. Start/verify the backend first, then hand the
 	// ready URL to the default browser.
 	if !l.ensureServerForDashboard() {
+		l.log("Web 服务未就绪，已取消打开面板。")
 		return
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", l.port)
@@ -1322,9 +1368,12 @@ func (l *Launcher) openDashboard() {
 	// runs. The UI's "opening" guard serialises dashboard opens, so this hook
 	// is only read and written by the one open flow.
 	previous := activeBrowserLogf
+	previousDir := activeBrowserBatchDir
 	activeBrowserLogf = l.logf
+	activeBrowserBatchDir = filepath.Join(l.baseDir, "logs")
 	opened := openURLForLauncher(url)
 	activeBrowserLogf = previous
+	activeBrowserBatchDir = previousDir
 
 	if opened {
 		l.logf("打开面板流程完成: %s", url)

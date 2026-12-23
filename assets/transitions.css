@@ -1,12 +1,19 @@
 /* 金条管家 · 跨文档 View Transitions 与页面切换过渡
    ---------------------------------------------------------------------------
-   只负责切换时的动画，不改动任何静态布局：
-   - 主内容区（.app-main）旧内容淡出，新内容淡入并上移 12px → 0，约 260ms；
-   - 侧栏（.sidebar）保持稳定，只在快照里切换当前项高亮；
-   - 页面背景（root 快照）不参与淡入淡出，避免整页闪动；
-   - 支持 Cross-document View Transitions 的 Chromium 自动生效；
-     其他浏览器忽略这些规则，退化为普通 MPA 切换；
-   - prefers-reduced-motion: reduce 时关闭全部过渡动画。
+   两段式「旧页先退、新页后进」的淡出 → 淡入（fade-through）：
+   旧内容先快速淡出，待其几乎不可见后新内容才开始淡入；新旧两套文字不会
+   同时以半透明叠在一起（双影/发脏）；再配合 4px/10px 的轻微位移与缓动，
+   让切换干净、有层次，又不至于晃动头晕。
+
+   - 旧主内容 90ms 快速淡出（先快后慢，很快让位）并轻微上移 4px；
+   - 新主内容延迟 60ms 开始（此时旧内容只剩约 1% 不透明度，几乎不可见），
+     用 185ms 淡入并从下方 10px 回到原位（总时长 60 + 185 = 245ms）；
+   - 页面背景（root）与侧栏（app-sidebar）保持稳定；只切换侧栏当前项高亮；
+   - 冻结主内容组的默认 250ms 尺寸补间：跨页高度不同、滚动条出现/消失导致
+     的宽度变化，都不会再把快照拉伸/缩放；
+   - prefers-reduced-motion: reduce 时关闭全部过渡动画；
+   - 不支持 View Transitions 的浏览器忽略以下规则，退化为普通 MPA 切换。
+
    页面预取 / 预渲染见 assets/navigation.js；SSE 延后见 assets/app.js。 */
 
 @view-transition {
@@ -31,22 +38,34 @@
     mix-blend-mode: normal;
 }
 
-/* 旧主内容快速淡出，新主内容稍慢淡入并上移；总时长约 260ms。 */
+/* 冻结各组的默认几何补间（旧/新快照尺寸不同时会缩放）：组直接落在新布局的
+   位置上，old/new 快照各自保持自身比例，只做透明度与位移动画。 */
+::view-transition-group(*) {
+    animation-duration: 0s !important;
+}
+
+/* 第一段：旧内容先走。90ms 内淡出到 0 并轻微上移 4px；前段下降快、后段
+   收尾柔和，旧内容不会以“半透明残影”留到新内容已经清晰的时候。 */
 ::view-transition-old(app-main) {
-    animation: gb-main-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+    animation: gb-main-out 90ms cubic-bezier(0.3, 0.9, 0.35, 1) both;
     mix-blend-mode: normal;
 }
+
+/* 第二段：新内容后到。延迟 60ms（旧内容此时已淡到约 1%，肉眼不可见），
+   185ms 淡入并从下方 10px 回到原位；总时长 60 + 185 = 245ms。
+   新内容在旧内容几乎消失的同一拍就开始浮现，既没有明显的“空白一拍”，
+   也没有两套内容同时清晰的残影。 */
 ::view-transition-new(app-main) {
-    animation: gb-main-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: gb-main-in 185ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
     mix-blend-mode: normal;
 }
 
 @keyframes gb-main-out {
     from { opacity: 1; transform: translateY(0); }
-    to { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 0; transform: translateY(-4px); }
 }
 @keyframes gb-main-in {
-    from { opacity: 0; transform: translateY(12px); }
+    from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
 }
 

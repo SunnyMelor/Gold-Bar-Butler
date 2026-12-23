@@ -230,6 +230,11 @@ func parseLauncherTheme(value string) (launcherThemeID, bool) {
 const (
 	launcherConfigDirName  = "GoldbarButler"
 	launcherConfigFileName = "launcher.json"
+	// launcherBaseConfigFileName is the writable fallback used when the
+	// Windows user config directory rejects writes (corporate policy, ACLs,
+	// Controlled Folder Access, or a process token that cannot write Roaming).
+	// It lives next to records.db/logs, which the launcher already writes.
+	launcherBaseConfigFileName = "launcher.json"
 )
 
 // launcherPreferences is the JSON document stored in launcher.json. It is a
@@ -245,6 +250,16 @@ type launcherPreferences struct {
 // user profile.
 func launcherConfigPathIn(configDir string) string {
 	return filepath.Join(configDir, launcherConfigDirName, launcherConfigFileName)
+}
+
+// launcherThemePathForBase returns the program-directory fallback file, or
+// "" when baseDir is unknown (for example in the standalone theme tests).
+func launcherThemePathForBase(baseDir string) string {
+	baseDir = strings.TrimSpace(baseDir)
+	if baseDir == "" {
+		return ""
+	}
+	return filepath.Join(baseDir, launcherBaseConfigFileName)
 }
 
 // launcherConfigPath returns the absolute preference file path. It never
@@ -275,18 +290,57 @@ func loadLauncherTheme() launcherThemeID {
 // loadLauncherThemeFile is loadLauncherTheme for an explicit path (used by
 // tests and by the UI after a write).
 func loadLauncherThemeFile(path string) launcherThemeID {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return launcherThemeLight
-	}
-	var prefs launcherPreferences
-	if err := json.Unmarshal(data, &prefs); err != nil {
-		return launcherThemeLight
-	}
-	if theme, ok := parseLauncherTheme(prefs.Theme); ok {
+	if theme, ok := readLauncherThemeFile(path); ok {
 		return theme
 	}
 	return launcherThemeLight
+}
+
+// readLauncherThemeFile reports whether path contains a valid preference. It
+// separates "valid light" from "missing / corrupt" so the caller can fall back
+// to the other storage location.
+func readLauncherThemeFile(path string) (launcherThemeID, bool) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return launcherThemeLight, false
+	}
+	var prefs launcherPreferences
+	if err := json.Unmarshal(data, &prefs); err != nil {
+		return launcherThemeLight, false
+	}
+	if theme, ok := parseLauncherTheme(prefs.Theme); ok {
+		return theme, true
+	}
+	return launcherThemeLight, false
+}
+
+// loadLauncherThemeForBase loads the theme the launcher should start with.
+// The program-directory file is preferred because on some machines the
+// elevated launcher token can write logs/ and records.db in the app folder but
+// is denied access to %APPDATA%; %APPDATA%\GoldbarButler\launcher.json remains
+// the fallback for installs where the app folder is read-only.
+func loadLauncherThemeForBase(baseDir string) launcherThemeID {
+	if path := launcherThemePathForBase(baseDir); path != "" {
+		if theme, ok := readLauncherThemeFile(path); ok {
+			return theme
+		}
+	}
+	return loadLauncherTheme()
+}
+
+// saveLauncherThemeForBase persists to both locations when possible. It
+// succeeds if at least one write succeeds: this is what makes the choice
+// survive a restart even when %APPDATA% is denied for the running launcher.
+func saveLauncherThemeForBase(baseDir string, theme launcherThemeID) error {
+	appErr := saveLauncherTheme(theme)
+	var baseErr error
+	if path := launcherThemePathForBase(baseDir); path != "" {
+		baseErr = saveLauncherThemeFile(path, theme)
+	}
+	if appErr == nil || baseErr == nil {
+		return nil
+	}
+	return fmt.Errorf("用户配置目录: %v；程序目录: %w", appErr, baseErr)
 }
 
 // saveLauncherTheme persists theme under %APPDATA%. It creates the config

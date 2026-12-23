@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -68,7 +69,7 @@ func TestTransitionsStylesheetContract(t *testing.T) {
 		"::view-transition-new(app-main)",
 		"@keyframes gb-main-out",
 		"@keyframes gb-main-in",
-		"translateY(12px)",
+		"translateY(10px)",
 		"prefers-reduced-motion: reduce",
 		"animation: none !important;",
 	} {
@@ -84,16 +85,115 @@ func TestTransitionsStylesheetContract(t *testing.T) {
 			t.Fatalf("sidebar transition snapshots must stay still, got block: %s", block)
 		}
 	}
-	// Main content animation should land in the 220-300ms range.
-	for _, needle := range []string{"160ms", "260ms"} {
+	// Fade-through sequencing: the old content leaves first (90ms) and the new
+	// content only starts after a 60ms delay, so both are never clearly visible
+	// at the same time (no double exposure); total run is 60 + 185 = 245ms.
+	for _, needle := range []string{
+		"gb-main-out 90ms cubic-bezier(0.3, 0.9, 0.35, 1) both",
+		"gb-main-in 185ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both",
+		"to { opacity: 0; transform: translateY(-4px); }",
+		"from { opacity: 0; transform: translateY(10px); }",
+	} {
 		if !strings.Contains(css, needle) {
-			t.Fatalf("transitions.css missing main-content duration %q", needle)
+			t.Fatalf("transitions.css missing fade-through rule %q", needle)
+		}
+	}
+	// The UA group morph (height / scrollbar-width changes across pages) must be
+	// frozen, otherwise the old/new snapshots get stretched while they animate.
+	for _, needle := range []string{
+		"::view-transition-group(*) {",
+		"animation-duration: 0s !important;",
+	} {
+		if !strings.Contains(css, needle) {
+			t.Fatalf("transitions.css missing group-morph guard %q", needle)
+		}
+	}
+	// More than one page-specific size exists (e.g. 1139px dashboard, 2871px
+	// hero-return): the old "160ms"/"260ms" cross-fade values must be gone.
+	for _, forbidden := range []string{"160ms", "260ms", "translateY(12px)", "translateY(-6px)"} {
+		if strings.Contains(css, forbidden) {
+			t.Fatalf("transitions.css still contains previous cross-fade value %q", forbidden)
 		}
 	}
 	// Pure offline stylesheet: no external imports/URLs.
 	for _, forbidden := range []string{"@import", "http://", "https://"} {
 		if strings.Contains(css, forbidden) {
 			t.Fatalf("transitions.css must stay offline, found %q", forbidden)
+		}
+	}
+}
+
+// The new document's View Transition snapshot is taken at first paint. app.js
+// lives at the end of <body>, so the sidebar must be painted before it runs:
+// navigation.js draws the same fallback navigation as soon as #app-nav is
+// parsed (MutationObserver, before first paint), and app.js skips the later
+// re-render when the markup is identical.
+func TestEarlySidebarNavigationBeforeFirstPaint(t *testing.T) {
+	nav := embeddedText(t, "assets/navigation.js")
+	app := embeddedText(t, "assets/app.js")
+
+	for _, needle := range []string{
+		"var NAV_ITEMS = [",
+		"var NAV_ICONS = {",
+		"function renderEarlyNav()",
+		"function watchEarlyNav()",
+		"MutationObserver",
+		"document.getElementById('app-nav')",
+		"nav.__gbHtml = html;",
+		"watchEarlyNav();",
+		"<div class=\"side-label\">工作台</div>",
+		"data-hero-badge",
+	} {
+		if !strings.Contains(nav, needle) {
+			t.Fatalf("navigation.js missing early-nav piece %q", needle)
+		}
+	}
+	// watchEarlyNav() must be installed before boot() starts speculation rules.
+	if wi, bi := strings.Index(nav, "watchEarlyNav();"), strings.LastIndex(nav, "boot();"); wi < 0 || bi < 0 || wi > bi {
+		t.Fatalf("watchEarlyNav() must run before boot() (watch=%d boot=%d)", wi, bi)
+	}
+	// The six navigation icons are duplicated in navigation.js so the first
+	// paint can render them before app.js loads; they must stay byte-identical
+	// to the ICONS table in app.js.
+	iconRe := regexp.MustCompile(`(?m)^\s+(dashboard|users|heart|history|folder|sprout): '([^']+)',?\s*$`)
+	matches := iconRe.FindAllStringSubmatch(nav, -1)
+	if len(matches) != 6 {
+		t.Fatalf("navigation.js NAV_ICONS: found %d of 6 nav icons", len(matches))
+	}
+	for _, m := range matches {
+		name, body := m[1], m[2]
+		if !strings.Contains(app, name+": '"+body+"'") {
+			t.Fatalf("navigation.js early icon %q drifted from assets/app.js ICONS", name)
+		}
+	}
+	// The six hrefs / labels / icons must match FALLBACK_META.nav in app.js.
+	for _, tc := range [][3]string{
+		{"/", "主面板", "dashboard"},
+		{"/accounts", "角色列表", "users"},
+		{"/hero-return", "英雄回归", "heart"},
+		{"/history", "历史记录", "history"},
+		{"/groups", "分组管理", "folder"},
+		{"/days-tracker", "萌芽计划", "sprout"},
+	} {
+		for _, needle := range []string{"href: '" + tc[0] + "'", "label: '" + tc[1] + "'", "icon: '" + tc[2] + "'"} {
+			if !strings.Contains(nav, needle) {
+				t.Fatalf("navigation.js NAV_ITEMS missing %q for %s", needle, tc[0])
+			}
+			if !strings.Contains(app, needle) {
+				t.Fatalf("app.js FALLBACK_META nav missing %q for %s", needle, tc[0])
+			}
+		}
+	}
+
+	// app.js paints the fallback nav before exposing GB (so it happens on the
+	// very first script run), and its renderNav reuses the early markup when
+	// identical instead of replacing the DOM (which would reset :hover).
+	if ri, gb := strings.Index(app, "renderNav(FALLBACK_META.nav);"), strings.Index(app, "window.GB = {"); ri < 0 || gb < 0 || ri > gb {
+		t.Fatalf("app.js must call renderNav(FALLBACK_META.nav) before window.GB (render=%d gb=%d)", ri, gb)
+	}
+	for _, needle := range []string{"const html = '<div class=\"side-label\">工作台</div>'", "if (nav.__gbHtml === html) return;", "nav.__gbHtml = html;", "nav.innerHTML = html;"} {
+		if !strings.Contains(app, needle) {
+			t.Fatalf("app.js renderNav missing early-nav dedupe piece %q", needle)
 		}
 	}
 }
