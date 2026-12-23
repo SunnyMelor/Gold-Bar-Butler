@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const appVersion = "1.4.0-go"
+const appVersion = "1.5.0-go"
 
 func executableDir() string {
 	exe, err := os.Executable()

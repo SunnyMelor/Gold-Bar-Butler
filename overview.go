@@ -30,6 +30,7 @@ type OverviewSummary struct {
 	HeroReady    int    `json:"hero_ready"`
 	HistoryCount int64  `json:"history_count"`
 	LastUpdate   string `json:"last_update"`
+	SproutCount  int    `json:"sprout_count"`
 }
 
 type OverviewTrendPoint struct {
@@ -43,6 +44,8 @@ type OverviewTrendPoint struct {
 type OverviewResponse struct {
 	Summary     OverviewSummary      `json:"summary"`
 	GoldTrend   []OverviewTrendPoint `json:"gold_trend"`
+	Sprouts     []OverviewSproutItem `json:"sprouts"`
+	Schedule    GameSchedule         `json:"schedule"`
 	Days        int                  `json:"days"`
 	GeneratedAt string               `json:"generated_at"`
 	Version     string               `json:"version"`
@@ -125,6 +128,15 @@ func (a *App) buildOverview(ctx context.Context, now time.Time, days int) (Overv
 	}
 	rows.Close()
 
+	// The main panel only carries a compact sprout-plan summary and today's
+	// game schedule. The full role list stays on /accounts, so this endpoint
+	// does not load accounts/groups or build a second roster payload.
+	sprouts, err := a.buildOverviewSprouts(ctx, now)
+	if err != nil {
+		return OverviewResponse{}, err
+	}
+	summary.SproutCount = len(sprouts)
+
 	type quantityRecord struct {
 		account  string
 		quantity int64
@@ -203,6 +215,8 @@ func (a *App) buildOverview(ctx context.Context, now time.Time, days int) (Overv
 	return OverviewResponse{
 		Summary:     summary,
 		GoldTrend:   points,
+		Sprouts:     sprouts,
+		Schedule:    buildGameSchedule(now),
 		Days:        days,
 		GeneratedAt: now.Format(timeLayout),
 		Version:     appVersion,

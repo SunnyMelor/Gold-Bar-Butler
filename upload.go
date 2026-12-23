@@ -168,9 +168,12 @@ func (l *Launcher) handleReportFile(ctx context.Context, reportPath string) uplo
 	}
 
 	var (
-		found    bool
-		quantity int64
-		text     string
+		found          bool
+		quantity       int64
+		text           string
+		confidence     float64
+		hasConfidence  bool
+		normalizedNote string
 	)
 	for _, r := range rep.Results {
 		if !truthy(r["ok"]) {
@@ -178,19 +181,29 @@ func (l *Launcher) handleReportFile(ctx context.Context, reportPath string) uplo
 		}
 		found = true
 		text = stringValue(r["text"])
+		confidence, hasConfidence = floatValue(r["confidence"])
 		q, ok := extractQuantity(text)
 		if !ok {
-			l.logf("报表 %s: 无法从 '%s' 提取数量", base, text)
+			l.logf("报表 %s: 无法从 OCR 文本 %q（置信度 %s）提取数量，已忽略该次识别", base, text, formatConfidence(confidence, hasConfidence))
 			// The file is complete JSON and the OCR result is unusable. Do not
 			// retry it forever and flood the log; a new scan creates a new file.
 			return reportDead
 		}
 		quantity = q
+		// Keep the raw OCR text and confidence in the log whenever a letter
+		// was mapped to a digit (e.g. "14237B" -> 142378). The POSTed payload is
+		// unchanged: the backend still receives only the validated integer.
+		if normalized, nq, nok := normalizeOCRQuantity(text); nok && nq == q && normalized != trimOCRDecorations(text) {
+			normalizedNote = normalized
+		}
 		break
 	}
 	if !found {
 		l.logf("报表 %s: 没有识别成功的区域", base)
 		return reportDead
+	}
+	if normalizedNote != "" {
+		l.logf("OCR 数字清洗: 报表 %s 原始文本 %q（置信度 %s）→ %d（原始识别值已保留在日志中）", base, text, formatConfidence(confidence, hasConfidence), quantity)
 	}
 
 	ok, err := l.postRecord(ctx, role, quantity, title)
@@ -201,7 +214,7 @@ func (l *Launcher) handleReportFile(ctx context.Context, reportPath string) uplo
 		l.beepError()
 		return reportNetworkRetry
 	}
-	l.logf("自动上报成功: %s: %d 金条", role, quantity)
+	l.logf("自动上报成功: %s: %d 金条（OCR 原始文本 %q，置信度 %s）", role, quantity, text, formatConfidence(confidence, hasConfidence))
 	l.beepSuccess()
 	return reportUploaded
 }
@@ -270,10 +283,26 @@ var (
 	digitsPattern = regexp.MustCompile(`\d+`)
 )
 
-// extractQuantity is a direct port of modern_launcher.py _extract_quantity.
+// extractQuantity turns an OCR region text into a gold-bar quantity.
+//
+// The strict OCR normaliser (ocrsanitize.go) runs first so that a bare counter
+// with a known lookalike letter is repaired instead of truncated:
+// "14237B" -> 142378. A token that mixes letters and digits but does not pass
+// that strict normaliser ("14237X", "1O", "abc123") is rejected outright; the
+// legacy extractor below would otherwise return only its first/longest run of
+// digits and silently store a wrong number.
+//
+// Everything else is the direct port of modern_launcher.py _extract_quantity.
 // It intentionally keeps the old edge-case behaviour, including "约 12.5 万元"
-// -> 12, because that is the contract the scanner was built against.
+// -> 12 and "1,234" -> 234, because that is the contract the scanner was
+// built against.
 func extractQuantity(text string) (int64, bool) {
+	if q, ok := sanitizeOCRQuantity(text); ok {
+		return q, true
+	}
+	if mixesASCIILettersAndDigits(text) {
+		return 0, false
+	}
 	t := strings.TrimSpace(text)
 	if t == "" {
 		return 0, false
@@ -402,6 +431,12 @@ func (l *Launcher) bridgeScannerLog() {
 		line = strings.TrimSpace(line)
 		if line != "" {
 			l.logger.Infof("[oxxn] %s", line)
+			// The scanner exits after failing to register its global hotkey.
+			// Surface that as a clear, visible hint instead of letting it look
+			// like an unexplained crash.
+			if strings.Contains(line, "热键注册失败") || strings.Contains(line, "初始化热键管理器失败") {
+				l.noteHotkeyConflict()
+			}
 		}
 	}
 }

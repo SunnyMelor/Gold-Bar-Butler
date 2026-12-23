@@ -13,6 +13,14 @@
     const COMBO_WINDOW_DAYS = 7;
     const COMBO_MAX_ROUNDS = 2;
     const COMBO_WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    // 「账号」展示字段仍是 accounts.notes（原「备注」列已改名「账号」）；只读展示，不回写数据。
+    const ACCOUNT_MISSING_TEXT = '账号未填';
+    const ACCOUNT_MISSING_TIP = '该角色还没有填写账号，可在角色列表的「账号」列补充';
+
+    function comboAccountNote(account) {
+        const raw = account && account.notes;
+        return raw === null || raw === undefined ? '' : String(raw).trim();
+    }
 
     function comboDatePart(value) {
         if (!value) return '';
@@ -261,7 +269,12 @@
     }
 
     function comboNameChip(account, extra) {
+        const note = comboAccountNote(account);
+        const noteHtml = note
+            ? '<small class="combo-chip__account" title="' + GB.escapeHtml('账号：' + note) + '">账号 <b>' + GB.escapeHtml(note) + '</b></small>'
+            : '<small class="combo-chip__account is-empty" title="' + GB.escapeHtml(ACCOUNT_MISSING_TIP) + '">' + ACCOUNT_MISSING_TEXT + '</small>';
         return '<span class="combo-chip"><strong>' + GB.escapeHtml(account.account_name) + '</strong>' +
+            noteHtml +
             (extra ? '<span>' + GB.escapeHtml(extra) + '</span>' : '') + '</span>';
     }
 
@@ -288,6 +301,10 @@
         const a = entry.account;
         const p = entry.plan;
         const name = a.account_name;
+        const note = comboAccountNote(a);
+        const noteHtml = note
+            ? '<span class="combo-item__account" title="' + GB.escapeHtml('账号：' + note) + '"><span class="combo-item__account-label">账号</span> <b>' + GB.escapeHtml(note) + '</b></span>'
+            : '<span class="combo-item__account is-empty" title="' + GB.escapeHtml(ACCOUNT_MISSING_TIP) + '">' + ACCOUNT_MISSING_TEXT + '</span>';
         const info = GB.serverInfo(a.server || '未知服务器');
         const serverHtml = GB.escapeHtml(a.server || '未知服务器') + (info.merged ? ' <span class="server-merge-tag">合区 ' + info.count + '</span>' : '');
         let stateHtml = '';
@@ -368,7 +385,8 @@
         }
         return '<article class="combo-item' + cls + '" data-combo-account="' + GB.escapeHtml(name) + '">' +
             '<div class="combo-item__who"><strong class="combo-item__name">' + GB.escapeHtml(name) + '</strong>' +
-                '<span class="combo-item__server">' + GB.icon('server') + serverHtml + '</span></div>' +
+                '<div class="combo-item__sub">' + noteHtml +
+                    '<span class="combo-item__server">' + GB.icon('server') + serverHtml + '</span></div></div>' +
             '<div class="combo-item__when">' + stateHtml + '<div class="combo-item__meta">' + GB.escapeHtml(meta) + '</div></div>' +
             '<div class="combo-item__actions">' + taskActionHtml +
                 '<button type="button" class="btn btn-sm btn-ghost" data-combo-action="clear" data-combo-account="' + GB.escapeHtml(name) + '" title="清除该号的 336 计划记录（不改动周常与卡回归追踪）">' + GB.icon('trash') + '清除记录</button></div>' +
@@ -536,6 +554,7 @@
         viewData: comboViewData,
         waitText: comboWaitText,
         nameChip: comboNameChip,
+        accountNote: comboAccountNote,
         itemHtml: comboItemHtml,
         alertHtml: comboAlertHtml,
         sundayWaitingHtml: comboSundayWaitingHtml,

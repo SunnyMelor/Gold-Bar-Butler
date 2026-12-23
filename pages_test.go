@@ -282,7 +282,7 @@ func TestEmbeddedPagesAndScripts(t *testing.T) {
 		}
 	}
 
-	// 主面板：只保留四项指标、金条趋势/每日变化与 GitHub 入口。
+	// 主面板：四项指标 + 紧凑的今日日程 / 萌芽摘要 + 两张走势图。
 	rec := doJSON(t, h, "GET", "/", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET / = %d", rec.Code)
@@ -291,6 +291,8 @@ func TestEmbeddedPagesAndScripts(t *testing.T) {
 	for _, needle := range []string{
 		"id=\"kpiGold\"", "id=\"kpiChange\"", "id=\"kpiBanned\"", "id=\"kpiHero\"",
 		"id=\"goldChart\"", "id=\"changeChart\"", "id=\"rangeSwitch\"",
+		"id=\"planMore\"", "id=\"dailyCountdown\"", "id=\"weeklyBossName\"",
+		"id=\"allianceName\"", "id=\"sproutList\"", "id=\"sproutCount\"",
 		"/assets/overview.js",
 		"https://github.com/SunnyMelor/Gold-Bar-Butler",
 	} {
@@ -301,6 +303,10 @@ func TestEmbeddedPagesAndScripts(t *testing.T) {
 	for _, forbidden := range []string{
 		"id=\"heroAlert\"", "id=\"comboPanel\"", "hero-combo.js", "id=\"accountTable\"",
 		"data-action=\"hero-return\"", "id=\"startHeroSection\"",
+		// The full role list belongs on /accounts; the main panel only keeps
+		// the compact sprout summary.
+		"id=\"rosterBody\"", "id=\"rosterFilters\"", "id=\"rosterSearch\"",
+		"id=\"rosterTitle\"", "ov-role-grid", "data-filter=",
 	} {
 		if strings.Contains(body, forbidden) {
 			t.Fatalf("dashboard.html should not contain hero/account-list content %q", forbidden)

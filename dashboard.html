@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>try{var t=localStorage.getItem('gb_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
-    <title>金条管家 v1.4 - 主面板</title>
+    <title>金条管家 v1.5 - 主面板</title>
     <link rel="stylesheet" href="/assets/app.css">
     <link rel="stylesheet" href="/assets/theme.css">
     <link rel="stylesheet" href="/assets/ui-refresh.css">
@@ -20,7 +20,7 @@
             <nav class="side-nav" id="app-nav" aria-label="主导航"></nav>
             <div class="sidebar__foot">
                 <div class="service-pill" id="servicePill"><span class="dot"></span><span id="serviceText">本地服务运行中</span></div>
-                <div class="sidebar__meta">v1.4 · 本地数据 · 离线可用</div>
+                <div class="sidebar__meta">v1.5 · 本地数据 · 离线可用</div>
             </div>
         </aside>
 
@@ -28,17 +28,20 @@
             <div class="ov-page">
                 <header class="ov-head">
                     <div class="ov-head__copy">
-                        <p class="eyebrow">GOLD BAR BUTLER <span class="ov-eyebrow-dot">·</span> OVERVIEW</p>
-                        <h1 class="ov-title" id="greeting">晚上好，<span>Sunny_Melor</span></h1>
-                        <p class="ov-sub">这里是你的金条管家总览。少一点干扰，只看真正重要的数据。</p>
+                        <p class="eyebrow">GOLD BAR BUTLER</p>
+                        <h1 class="ov-title">主面板</h1>
+                        <div class="ov-head__meta">
+                            <span class="ov-date" id="todayLabel">正在读取今天…</span>
+                            <span class="ov-game-day" id="gameDayNote"></span>
+                        </div>
                     </div>
                     <div class="ov-head__actions">
                         <span class="ov-sync" id="syncChip"><span class="live-dot"></span><span id="lastSync">正在同步…</span></span>
-                        <button type="button" class="ov-icon-btn" id="refreshBtn" title="立即刷新概览" aria-label="立即刷新概览">
+                        <button type="button" class="ov-icon-btn" id="refreshBtn" title="立即刷新" aria-label="立即刷新">
                             <span data-icon="refresh"></span>
                         </button>
-                        <a class="ov-github-btn" href="https://github.com/SunnyMelor/Gold-Bar-Butler" target="_blank" rel="noopener noreferrer" title="打开金条管家 GitHub 仓库" aria-label="打开金条管家 GitHub 仓库（新窗口）">
-                            <span data-icon="github"></span><span>GitHub</span><span class="ov-github-btn__out" data-icon="external"></span>
+                        <a class="ov-github-mini" href="https://github.com/SunnyMelor/Gold-Bar-Butler" target="_blank" rel="noopener noreferrer" title="在 GitHub 查看金条管家源码" aria-label="在 GitHub 查看金条管家源码（新窗口）">
+                            <span data-icon="github" aria-hidden="true"></span><span>源码</span>
                         </a>
                     </div>
                 </header>
@@ -47,10 +50,10 @@
                     <article class="ov-kpi ov-kpi--gold">
                         <div class="ov-kpi__top">
                             <span class="ov-kpi__label">总金条数</span>
-                            <span class="ov-kpi__icon" aria-hidden="true" data-icon="crown"></span>
+                            <span class="ov-kpi__icon" aria-hidden="true" data-icon="goldBar"></span>
                         </div>
                         <div class="ov-kpi__value" id="kpiGold" aria-live="polite">—</div>
-                        <div class="ov-kpi__foot"><span id="kpiGoldHint">正在读取角色数据…</span></div>
+                        <div class="ov-kpi__foot"><span id="kpiGoldHint">正在读取角色数据…</span><span class="ov-kpi__shine" aria-hidden="true"></span></div>
                     </article>
 
                     <article class="ov-kpi ov-kpi--change">
@@ -84,7 +87,87 @@
                     </a>
                 </section>
 
-                <section class="ov-grid" aria-label="数据图表">
+                <section class="ov-today" aria-label="今日速览">
+                    <article class="ov-card ov-day-card">
+                        <div class="ov-card__head">
+                            <div>
+                                <p class="ov-kicker">TODAY'S PLAN</p>
+                                <h2 id="scheduleTitle">今天打什么</h2>
+                            </div>
+                            <span class="ov-tag ov-tag--gold" id="dailyGameDate">游戏日 —</span>
+                        </div>
+                        <div class="ov-plan-grid">
+                            <div class="ov-plan-item ov-plan-item--daily">
+                                <div class="ov-plan-item__top">
+                                    <span class="ov-plan-item__label"><span data-icon="swords" aria-hidden="true"></span>今日日常讨伐</span>
+                                    <span class="ov-plan-item__next">下个 <b id="dailyNextName">—</b></span>
+                                </div>
+                                <strong class="ov-plan-item__name" id="dailyName">正在读取…</strong>
+                                <div class="ov-plan-item__foot">
+                                    <span id="dailyHint">每天 03:00 换本</span>
+                                    <span class="ov-plan-item__time">距换本 <strong id="dailyCountdown">--:--:--</strong></span>
+                                </div>
+                                <div class="ov-day-progress" aria-hidden="true"><i id="dailyProgress"></i></div>
+                            </div>
+
+                            <div class="ov-plan-item">
+                                <div class="ov-plan-item__top">
+                                    <span class="ov-plan-item__label"><span data-icon="boss" aria-hidden="true"></span>周本讨伐</span>
+                                    <span class="ov-tag ov-tag--sage" id="bossStage">本周</span>
+                                </div>
+                                <strong class="ov-plan-item__name" id="weeklyBossName">正在读取…</strong>
+                                <div class="ov-plan-item__foot">
+                                    <span>周日 03:00 刷新</span>
+                                    <span class="ov-plan-item__time">距刷新 <strong id="weeklyBossCountdown">—</strong></span>
+                                </div>
+                            </div>
+
+                            <div class="ov-plan-item">
+                                <div class="ov-plan-item__top">
+                                    <span class="ov-plan-item__label"><span data-icon="alliance" aria-hidden="true"></span>联盟行动</span>
+                                    <span class="ov-tag ov-tag--violet" id="allianceStage">本周</span>
+                                </div>
+                                <strong class="ov-plan-item__name" id="allianceName">正在读取…</strong>
+                                <div class="ov-plan-item__foot">
+                                    <span>周日 03:00 重置</span>
+                                    <span class="ov-plan-item__time">距重置 <strong id="allianceCountdown">—</strong></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <details class="ov-plan-more" id="planMore">
+                            <summary>
+                                <span class="ov-plan-more__label"><span data-icon="calendar" aria-hidden="true"></span>未来 7 天与刷新规则</span>
+                                <span class="ov-plan-more__chevron" data-icon="chevronDown" aria-hidden="true"></span>
+                            </summary>
+                            <div class="ov-plan-more__body">
+                                <div class="ov-upcoming" id="upcomingList" aria-label="未来七天日常讨伐">
+                                    <div class="ov-upcoming__loading">正在排日程…</div>
+                                </div>
+                                <p class="ov-plan-more__next" id="weeklyBossNext"></p>
+                                <p class="ov-plan-more__next" id="allianceNext"></p>
+                                <div class="ov-plan-more__rules" id="scheduleRules"></div>
+                                <p class="ov-plan-more__sources" id="scheduleSources"></p>
+                            </div>
+                        </details>
+                    </article>
+
+                    <aside class="ov-card ov-sprout-card" aria-labelledby="sproutTitle">
+                        <div class="ov-card__head">
+                            <div>
+                                <p class="ov-kicker">SPROUT PLAN</p>
+                                <h2 id="sproutTitle">萌芽计划</h2>
+                            </div>
+                            <span class="ov-tag" id="sproutCount">—</span>
+                        </div>
+                        <div class="ov-sprout-list" id="sproutList" aria-live="polite">
+                            <div class="ov-sprout-loading"><span class="ov-spinner" aria-hidden="true"></span><span>正在读取…</span></div>
+                        </div>
+                        <a class="ov-sprout-link" href="/days-tracker">管理萌芽计划<span data-icon="arrowRight" aria-hidden="true"></span></a>
+                    </aside>
+                </section>
+
+                <section class="ov-charts" aria-label="数据图表">
                     <article class="ov-card ov-chart-card ov-chart-card--main">
                         <div class="ov-card__head">
                             <div>
@@ -108,40 +191,24 @@
                         </div>
                     </article>
 
-                    <div class="ov-side">
-                        <article class="ov-card ov-repo-card">
-                            <span class="ov-repo-card__watermark" aria-hidden="true" data-icon="github"></span>
-                            <div class="ov-repo-card__icon" aria-hidden="true" data-icon="github"></div>
-                            <p class="ov-kicker">OPEN SOURCE</p>
-                            <h2>开源仓库</h2>
-                            <p class="ov-repo-card__desc">金条管家在 GitHub 开源。源码、更新记录与使用说明都在这里。</p>
-                            <a class="ov-repo-link" href="https://github.com/SunnyMelor/Gold-Bar-Butler" target="_blank" rel="noopener noreferrer">
-                                <span>SunnyMelor / Gold-Bar-Butler</span><span data-icon="external" aria-hidden="true"></span>
-                            </a>
-                            <a class="ov-repo-btn" href="https://github.com/SunnyMelor/Gold-Bar-Butler" target="_blank" rel="noopener noreferrer">
-                                <span>前往 GitHub</span><span data-icon="arrowRight" aria-hidden="true"></span>
-                            </a>
-                        </article>
-
-                        <article class="ov-card ov-chart-card ov-chart-card--mini">
-                            <div class="ov-card__head">
-                                <div>
-                                    <p class="ov-kicker">DAILY CHANGE</p>
-                                    <h2>每日变化</h2>
-                                </div>
-                                <span class="ov-mini-sum" id="dailySum">—</span>
+                    <article class="ov-card ov-chart-card ov-chart-card--mini">
+                        <div class="ov-card__head">
+                            <div>
+                                <p class="ov-kicker">DAILY CHANGE</p>
+                                <h2>每日变化</h2>
                             </div>
-                            <div class="ov-chart ov-chart--bars" id="changeChart" role="img" aria-label="每日金条变化柱状图">
-                                <div class="ov-empty ov-empty--loading"><span class="ov-spinner" aria-hidden="true"></span><span>正在读取…</span></div>
-                            </div>
-                            <p class="ov-card__sub">当天所有金条变动的净变化；没有新记录的日期按 0 显示。</p>
-                        </article>
-                    </div>
+                            <span class="ov-mini-sum" id="dailySum">—</span>
+                        </div>
+                        <div class="ov-chart ov-chart--bars" id="changeChart" role="img" aria-label="每日金条变化柱状图">
+                            <div class="ov-empty ov-empty--loading"><span class="ov-spinner" aria-hidden="true"></span><span>正在读取…</span></div>
+                        </div>
+                        <p class="ov-card__sub">当天所有金条变动的净变化；没有新记录的日期按 0 显示。</p>
+                    </article>
                 </section>
 
                 <footer class="ov-foot">
                     <span id="ovFootMeta">正在汇总数据…</span>
-                    <span>所有数据仅保存在本机 <span class="code-chip">records.db</span> · <span id="ovVersion">v1.4</span></span>
+                    <span>所有数据仅保存在本机 <span class="code-chip">records.db</span> · <span id="ovVersion">v1.5</span> · <a class="ov-foot__link" href="https://github.com/SunnyMelor/Gold-Bar-Butler" target="_blank" rel="noopener noreferrer">GitHub</a></span>
                 </footer>
             </div>
         </main>

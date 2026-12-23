@@ -1,4 +1,4 @@
-/* 角色列表 · v1.4
+/* 角色列表 · v1.5
    - 精简视图默认仅展示角色 / 金条 / 账号；可切换任务明细
    - 按服务器/合区自动折叠文件夹 + 手动文件夹（复用分组数据的 group_name）
    - 一键完成周常（全部活动角色或单个角色）、账号备注自动保存
@@ -1258,6 +1258,15 @@
 
     function init() {
         hydrateIcons();
+        // 主面板角色卡片可带 ?q=角色名 直接定位；只预填搜索框，不改变已有筛选习惯。
+        try {
+            const q = new URLSearchParams(window.location.search).get('q');
+            if (q) {
+                state.search = q;
+                const input = $('#searchInput');
+                if (input) input.value = q;
+            }
+        } catch (_) { /* ignore invalid URLs */ }
         $$('#viewToggle [data-view]').forEach(function (el) { el.classList.toggle('is-active', el.dataset.view === state.view); });
         bindEvents();
         startTimers();

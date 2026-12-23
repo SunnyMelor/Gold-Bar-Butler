@@ -26,6 +26,10 @@
         { key: 'alliance', field: 'weekly_alliance_done' },
         { key: 'points', field: 'weekly_points_done' },
     ];
+    // 「账号」列的数据字段仍是 accounts.notes（原「备注」列已改名「账号」）。
+    // 账号只作为展示标识：这里只读取、去首尾空白并转义，绝不回写账号数据。
+    const ACCOUNT_MISSING_TEXT = '账号未填';
+    const ACCOUNT_MISSING_TIP = '该角色还没有填写账号，可在角色列表的「账号」列补充';
 
     const state = {
         accounts: [],
@@ -98,10 +102,17 @@
         return '未知服务器';
     }
 
+    function accountNote(account) {
+        const raw = account && account.notes;
+        return raw === null || raw === undefined ? '' : String(raw).trim();
+    }
+
     function normalizeAccount(raw) {
         const a = Object.assign({}, raw);
         // /api/accounts 不直接带 server；从窗口标题解析，供卡片、提醒分组与计划面板使用。
         a.server = serverOf(a);
+        // notes 统一成字符串，展示层可安全调用 trim；同时让 stateSignature 能感知账号变化。
+        a.notes = a.notes === null || a.notes === undefined ? '' : String(a.notes);
         if (!a.tasks || typeof a.tasks !== 'object') {
             a.tasks = {};
             TASK_FALLBACK.forEach(function (t) { a.tasks[t.key] = !!a[t.field]; });
@@ -147,6 +158,7 @@
             const info = heroInfo(a);
             return [
                 a.account_name,
+                a.notes || '', // 账号（accounts.notes）在角色列表更新后也要触发本页重绘
                 a.window_title || '',
                 a.banned_until || '',
                 taskSignature(a),
@@ -309,8 +321,12 @@
                     const chipTitle = isReady
                         ? '已满 ' + OFFLINE_DAYS + ' 天：可登录激活，英雄回归持续 ' + ACTIVE_DAYS + ' 天'
                         : '已卡 ' + hi.elapsedDays + ' 天 · 还剩 ' + hi.remainingDays + ' 天卡完回归 · 请勿登录';
+                    const note = accountNote(x.account);
+                    const noteHtml = note
+                        ? '<span class="hero-name-chip__account" title="' + esc('账号：' + note) + '">账号 <b>' + esc(note) + '</b></span>'
+                        : '<span class="hero-name-chip__account is-empty" title="' + esc(ACCOUNT_MISSING_TIP) + '">' + ACCOUNT_MISSING_TEXT + '</span>';
                     return '<span class="hero-name-chip' + (isReady ? ' is-ready' : '') + '" title="' + esc(chipTitle) + '">' +
-                        esc(x.account.account_name) + '<span class="hero-name-chip__state">' + esc(stateText) + '</span></span>';
+                        esc(x.account.account_name) + noteHtml + '<span class="hero-name-chip__state">' + esc(stateText) + '</span></span>';
                 }).join('');
                 return '<span class="hero-alert__server">' + nameHtml + chips + '</span>';
             }).join('<span class="hero-alert__server-sep">·</span>');
@@ -343,6 +359,10 @@
             '<span>' + esc(server) + '</span>' +
             (info.merged ? '<span class="server-merge-tag">合区 ' + info.count + '</span>' : '') + '</button>';
         const banned = !!a.banned_until;
+        const note = accountNote(a);
+        const noteHtml = note
+            ? '<span class="start-item__account" title="' + esc('账号：' + note) + '"><span class="start-item__account-label">账号</span> <b>' + esc(note) + '</b></span>'
+            : '<span class="start-item__account is-empty" title="' + esc(ACCOUNT_MISSING_TIP) + '">' + ACCOUNT_MISSING_TEXT + '</span>';
         const plan = combo.planFor(a, Date.now());
         const tags = [];
         if (banned) {
@@ -359,7 +379,7 @@
         return '<div class="start-item' + (banned ? ' is-banned' : '') + '" role="listitem" data-start-row="' + esc(name) + '" data-banned="' + (banned ? '1' : '0') + '">' +
             '<div class="start-item__main">' +
                 '<div class="start-item__name"><strong title="' + esc(name) + '">' + esc(name) + '</strong>' + tags.join('') + '</div>' +
-                '<div class="start-item__sub">' + serverHtml + '</div>' +
+                '<div class="start-item__sub">' + noteHtml + serverHtml + '</div>' +
             '</div>' +
             '<button type="button" class="btn btn-outline btn-sm start-item__btn" data-start-hero="' + esc(name) + '" title="' + esc(btnTitle) + '">' +
                 GB.icon('plus') + '<span>开始卡回归</span></button>' +
@@ -380,8 +400,8 @@
             const needle = query.toLowerCase();
             matched = untracked.filter(function (x) {
                 const a = x.account;
-                // 按角色名 / 当前服务器过滤（不区分大小写）。
-                const hay = (a.account_name + ' ' + a.server).toLowerCase();
+                // 按角色名 / 账号（notes） / 当前服务器过滤（不区分大小写）。
+                const hay = (a.account_name + ' ' + accountNote(a) + ' ' + a.server).toLowerCase();
                 return hay.indexOf(needle) !== -1;
             });
         }
@@ -405,7 +425,7 @@
                 '<div><strong>全部 ' + all.length + ' 个角色都在追踪中</strong><span>没有可开始的新角色。想重新开始某个角色，先在追踪卡片点「结束卡回归」。</span></div></div>';
         } else if (!matched.length) {
             html = '<div class="start-empty">' + GB.icon('search') +
-                '<div><strong>没有匹配「' + esc(query) + '」的未追踪角色</strong><span>试试角色名或服务器名。<button type="button" class="link-btn" data-clear-start-search>清空搜索</button></span></div></div>';
+                '<div><strong>没有匹配「' + esc(query) + '」的未追踪角色</strong><span>试试角色名、账号或服务器名。<button type="button" class="link-btn" data-clear-start-search>清空搜索</button></span></div></div>';
         } else {
             html = matched.map(startItemHtml).join('');
         }
@@ -434,9 +454,26 @@
         const started = GB.beijingDateTime(info.startDate);
         const readyAt = GB.beijingDateTime(info.readyAt);
         const name = a.account_name;
+        const note = accountNote(a);
+        // 账号是卡回归时最关键的对照信息：单独一行放在角色名下方，缺失时也明确显示「账号未填」。
+        const accountHtml = '<div class="manual-card__account' + (note ? '' : ' is-empty') + '" data-hero-note="' + esc(note) + '">' +
+            (note
+                ? '<span class="manual-card__account-label">' + GB.icon('users') + '<span>账号</span></span> ' +
+                    '<strong class="manual-card__account-value" title="' + esc(note) + '">' + esc(note) + '</strong>'
+                : '<span class="manual-card__account-empty" title="' + esc(ACCOUNT_MISSING_TIP) + '">' + GB.icon('users') + '<span>' + ACCOUNT_MISSING_TEXT + '</span></span>') +
+            '</div>';
+        // 每张卡不再重复展示整段规则说明：规则侧栏已有完整版，这里只把关键提示放进状态徽标的 title。
+        let badgeTitle;
+        if (ready) {
+            // 与双倍窗口口径一致：激活当天算第 1 天，第 7 天 03:00 结束。
+            const until = GB.beijingDateTime(GBHeroCombo.windowEnd(new Date()));
+            badgeTitle = '已满 ' + info.offlineDays + ' 天，登录即可激活 · 激活后持续 ' + info.activeDays + ' 天（若今天激活，约有效至 ' + until + '）';
+        } else {
+            badgeTitle = '卡回归中，满 ' + info.offlineDays + ' 天前请勿登录该账号 · 满 ' + info.offlineDays + ' 天后可登录激活，回归持续 ' + info.activeDays + ' 天 · 未满 ' + info.offlineDays + ' 天完成周常不会自动计入 3+3+6';
+        }
         const badge = ready
-            ? '<span class="badge badge--green">' + GB.icon('checkCircle') + '可登录激活</span>'
-            : '<span class="badge badge--amber">' + GB.icon('heart') + '卡回归中 · 请勿登录</span>';
+            ? '<span class="badge badge--green" title="' + esc(badgeTitle) + '">' + GB.icon('checkCircle') + '可登录激活</span>'
+            : '<span class="badge badge--amber" title="' + esc(badgeTitle) + '">' + GB.icon('heart') + '卡回归中</span>';
         const serverInfo = GB.serverInfo(server);
         const serverTitle = serverInfo.merged
             ? '当前服务器：' + server + ' · 已合区（共 ' + serverInfo.count + ' 个区）· 点击查看合成大区'
@@ -445,17 +482,13 @@
             '" data-server-info="' + esc(server) + '" title="' + esc(serverTitle) + '">' +
             GB.icon('server') + '<span>' + esc(server) + '</span>' +
             (serverInfo.merged ? '<span class="server-merge-tag">合区 ' + serverInfo.count + '</span>' : '') + '</button>';
+        // 核心数值只保留：已卡天数 / 剩余天数（可登录时显示已卡天数与 15 天门槛）。
         const counts = ready
-            ? '已卡 <strong>' + info.elapsedDays + '</strong> 天 · 已卡满 ' + info.offlineDays + ' 天，可登录激活'
-            : '已卡 <strong>' + info.elapsedDays + '</strong> 天 · 还剩 <strong>' + info.remainingDays + '</strong> 天卡完回归';
-        let hint;
-        if (ready) {
-            // 与双倍窗口口径一致：激活当天算第 1 天，第 7 天 03:00 结束。
-            const until = GB.beijingDateTime(GBHeroCombo.windowEnd(new Date()));
-            hint = '现在登录即可激活英雄回归；激活后持续 ' + info.activeDays + ' 天（若今天激活，约有效至 ' + until + '），完整周期约 ' + (info.offlineDays + info.activeDays) + ' 天。';
-        } else {
-            hint = '满 ' + info.offlineDays + ' 天后可登录激活英雄回归；激活后持续 ' + info.activeDays + ' 天（完整周期约 ' + (info.offlineDays + info.activeDays) + ' 天）。未满 15 天时完成周常不会自动计入 3+3+6。';
-        }
+            ? '已卡 <strong>' + info.elapsedDays + '</strong> 天 · 已满 ' + info.offlineDays + ' 天'
+            : '已卡 <strong>' + info.elapsedDays + '</strong> 天 · 还剩 <strong>' + info.remainingDays + '</strong> 天';
+        const startedShort = String(started || '').slice(5, 16);
+        const readyShort = String(readyAt || '').slice(5, 16);
+        const timingTitle = '手动开始：' + started + ' · 满 ' + info.offlineDays + ' 天：' + readyAt;
 
         // 完成周常：未封禁且尚有未完成任务时是按钮；全部完成 / 封禁时给出禁用状态。
         const ts = tasksStateFor(a);
@@ -481,10 +514,10 @@
                 '<div class="manual-card__title"><strong title="' + esc(name) + '">' + esc(name) + '</strong>' + serverHtml + '</div>' +
                 badge +
             '</div>' +
+            accountHtml +
             '<div class="manual-card__numbers">' + counts + '</div>' +
             '<div class="hero-return-progress manual-card__bar" role="progressbar" aria-label="' + esc(name) + ' 的卡英雄回归进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(info.progress) + '"><i style="width:' + info.progress.toFixed(1) + '%"></i></div>' +
-            '<div class="manual-card__meta"><span>手动开始：' + esc(started) + '</span><span>满 ' + info.offlineDays + ' 天：' + esc(readyAt) + '</span></div>' +
-            '<div class="manual-card__hint">' + GB.icon('info') + '<span>' + esc(hint) + '</span></div>' +
+            '<div class="manual-card__meta" title="' + esc(timingTitle) + '">开始 <strong>' + esc(startedShort) + '</strong> · 满 ' + info.offlineDays + ' 天 <strong>' + esc(readyShort) + '</strong></div>' +
             '<div class="manual-card__actions">' + taskAction +
                 '<button type="button" class="btn btn-outline btn-sm" data-copy-name="' + esc(name) + '">' + GB.icon('copy') + '复制角色名</button>' +
                 '<button type="button" class="btn btn-ghost btn-sm manual-card__end" data-end-hero="' + esc(name) + '">' + GB.icon('x') + '结束卡回归</button>' +
@@ -571,7 +604,13 @@
                 const parts = [];
                 if (data.readyHeroes.length) {
                     parts.push('<div class="combo-pending__line"><span class="combo-pending__label">' + GB.icon('sparkles') + '已满 15 天 · 完成周常自动计入：</span>' +
-                        data.readyHeroes.map(function (x) { return '<span class="combo-pending__name">' + GB.escapeHtml(x.account.account_name) + '</span>'; }).join('') + '</div>');
+                        data.readyHeroes.map(function (x) {
+                            const note = accountNote(x.account);
+                            const noteHtml = note
+                                ? '<span class="combo-pending__account" title="' + esc('账号：' + note) + '">账号 ' + GB.escapeHtml(note) + '</span>'
+                                : '<span class="combo-pending__account is-empty" title="' + esc(ACCOUNT_MISSING_TIP) + '">' + ACCOUNT_MISSING_TEXT + '</span>';
+                            return '<span class="combo-pending__name">' + GB.escapeHtml(x.account.account_name) + noteHtml + '</span>';
+                        }).join('') + '</div>');
                 }
                 const counting = state.accounts.filter(function (a) {
                     const h = heroInfo(a);

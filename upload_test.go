@@ -48,6 +48,119 @@ func TestExtractQuantityGolden(t *testing.T) {
 	}
 }
 
+func writeReportFileWithConfidence(t *testing.T, path, role, title, text string, confidence any, ok bool) {
+	t.Helper()
+	result := map[string]any{"region": "金条", "text": text, "ok": ok}
+	if confidence != nil {
+		result["confidence"] = confidence
+	}
+	rep := map[string]any{
+		"scan_id": path,
+		"window":  map[string]any{"role": role, "title": title, "server": "测试服", "game": "明日之后"},
+		"results": []any{result},
+	}
+	data, err := json.Marshal(rep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestUploaderRepairsLowResOCRLetterB replays the real 47x15 low-resolution
+// misread: the scanner wrote text "14237B" (truth 142378), confidence 0.953.
+// The uploader must post 142378 (never the truncated 14237) and must keep the
+// original text/confidence in the log while leaving the API payload unchanged.
+func TestUploaderRepairsLowResOCRLetterB(t *testing.T) {
+	sink, port := startUploadSink(t)
+	l, _ := newUploadTestLauncher(t, port)
+	report := filepath.Join(l.oxxnDir, "screenshots", "report_20261222_225019_278.json")
+	writeReportFileWithConfidence(t, report, "戬梦12", "戬梦12 -  - 学神附体 - 明日之后", "14237B", 0.95334, true)
+
+	if got := l.handleReportFile(context.Background(), report); got != reportUploaded {
+		t.Fatalf("handleReportFile = %v, want reportUploaded", got)
+	}
+	uploads := sink.snapshot()
+	if len(uploads) != 1 {
+		t.Fatalf("uploaded %d records, want 1", len(uploads))
+	}
+	body := uploads[0].body
+	if fmt.Sprint(body["quantity"]) != "142378" {
+		t.Fatalf("quantity = %v, want 142378 (must not silently truncate 14237B to 14237)", body["quantity"])
+	}
+	if body["account_name"] != "戬梦12" || body["window_title"] != "戬梦12 -  - 学神附体 - 明日之后" {
+		t.Fatalf("unexpected payload: %+v", body)
+	}
+	// API contract unchanged: only account_name, quantity, window_title.
+	if len(body) != 3 {
+		t.Fatalf("payload keys = %v, want exactly account_name/quantity/window_title", body)
+	}
+
+	appLog, err := os.ReadFile(filepath.Join(l.baseDir, "logs", "app.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	logText := string(appLog)
+	for _, want := range []string{"14237B", "0.953", "OCR 数字清洗", "142378"} {
+		if !strings.Contains(logText, want) {
+			t.Errorf("app.log does not contain %q; raw OCR value/confidence must be preserved:\n%s", want, logText)
+		}
+	}
+}
+
+// TestUploaderRejectsUnrepairableOCRMix ensures an ambiguous mixed token is
+// ignored instead of being silently truncated to its digits ("14237X" must
+// never become 14237).
+func TestUploaderRejectsUnrepairableOCRMix(t *testing.T) {
+	sink, port := startUploadSink(t)
+	l, _ := newUploadTestLauncher(t, port)
+	report := filepath.Join(l.oxxnDir, "screenshots", "report_20261223_010000_000.json")
+	writeReportFileWithConfidence(t, report, "角色A", "", "14237X", 0.95, true)
+
+	if got := l.handleReportFile(context.Background(), report); got != reportDead {
+		t.Fatalf("handleReportFile = %v, want reportDead", got)
+	}
+	if n := len(sink.snapshot()); n != 0 {
+		t.Fatalf("uploaded %d records for an unrepairable OCR token, want 0", n)
+	}
+	appLog, err := os.ReadFile(filepath.Join(l.baseDir, "logs", "app.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	logText := string(appLog)
+	for _, want := range []string{"14237X", "0.95", "无法从 OCR 文本"} {
+		if !strings.Contains(logText, want) {
+			t.Errorf("app.log does not contain %q:\n%s", want, logText)
+		}
+	}
+}
+
+// TestUploaderKeepsPureDigitsAndLegacyUnits guards against the OCR clean-up
+// changing ordinary scans.
+func TestUploaderKeepsPureDigitsAndLegacyUnits(t *testing.T) {
+	cases := []struct {
+		text string
+		want string
+	}{
+		{"139391", "139391"},
+		{"135万", "1350000"},
+	}
+	for _, tc := range cases {
+		sink, port := startUploadSink(t)
+		l, _ := newUploadTestLauncher(t, port)
+		report := filepath.Join(l.oxxnDir, "screenshots", "report_20261223_010001_000.json")
+		writeReportFileWithConfidence(t, report, "角色B", "", tc.text, 0.999, true)
+		if got := l.handleReportFile(context.Background(), report); got != reportUploaded {
+			t.Fatalf("handleReportFile(%q) = %v, want reportUploaded", tc.text, got)
+		}
+		uploads := sink.snapshot()
+		if len(uploads) != 1 || fmt.Sprint(uploads[0].body["quantity"]) != tc.want {
+			t.Fatalf("text %q uploaded %+v, want quantity %s", tc.text, uploads, tc.want)
+		}
+	}
+}
+
 type uploadAttempt struct {
 	path string
 	body map[string]any

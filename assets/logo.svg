@@ -1,19 +1,87 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="金条管家">
+  <title>金条管家</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#14223f"/>
-      <stop offset="1" stop-color="#1e3a8a"/>
+    <linearGradient id="gb-bg" x1="8" y1="3" x2="56" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1c5547"/>
+      <stop offset="0.42" stop-color="#0f352c"/>
+      <stop offset="1" stop-color="#061713"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fde68a"/>
-      <stop offset="1" stop-color="#f59e0b"/>
+    <radialGradient id="gb-glow" cx="32" cy="39" r="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd76a" stop-opacity="0.36"/>
+      <stop offset="0.55" stop-color="#e0a63c" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#e0a63c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gb-rim" x1="8" y1="2" x2="56" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe9b3" stop-opacity="0.95"/>
+      <stop offset="0.38" stop-color="#c79a4a" stop-opacity="0.62"/>
+      <stop offset="0.72" stop-color="#7a5a26" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#d8b061" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="gb-top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff8dc"/>
+      <stop offset="0.6" stop-color="#ffdf86"/>
+      <stop offset="1" stop-color="#f3bc4c"/>
+    </linearGradient>
+    <linearGradient id="gb-front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe391"/>
+      <stop offset="0.36" stop-color="#f9c653"/>
+      <stop offset="0.72" stop-color="#e5a02b"/>
+      <stop offset="1" stop-color="#cd8419"/>
+    </linearGradient>
+    <linearGradient id="gb-side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d19425"/>
+      <stop offset="1" stop-color="#96600f"/>
+    </linearGradient>
+    <linearGradient id="gb-bow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff5d2"/>
+      <stop offset="0.52" stop-color="#f9d078"/>
+      <stop offset="1" stop-color="#dfa33a"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="#fbbf24" stroke-width="2"/>
-  <path d="M14 20h17l-3 8H9z" fill="#fbbf24"/>
-  <path d="M36 20h15l4 8H34z" fill="#f59e0b"/>
-  <path d="M15 31h34l5 11H9z" fill="url(#gold)"/>
-  <path d="M18 22h11l-1 3H16zM38 22h10l1.5 3H37zM17 34h30l1.5 4H15z" fill="#fffbeb" opacity=".75"/>
-  <path d="M15 31h34l5 11H9z" fill="none" stroke="#92400e" stroke-width="1.4"/>
-  <path d="M14 20h17l-3 8H9zM36 20h15l4 8H34z" fill="none" stroke="#92400e" stroke-width="1.2"/>
+
+  <!-- 墨绿金库底 -->
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15.5" fill="url(#gb-bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15.5" fill="url(#gb-glow)"/>
+  <path d="M9.2 16.4C11.6 8.6 17.8 4.5 26 3.7" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.1" stroke-linecap="round"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15.5" fill="none" stroke="url(#gb-rim)" stroke-width="1.5"/>
+
+  <!-- 底层右金条 -->
+  <g>
+    <path d="M38 40.4H56L53.8 43H35.8Z" fill="url(#gb-top)"/>
+    <path d="M53.8 43H56L60 52.2V53.3L58.4 54.8H57L57.8 54.8Z" fill="url(#gb-side)"/>
+    <path d="M35.8 43H53.8L57.8 53.7C58.2 54.4 57.7 54.8 56.9 54.8H34.2C33.4 54.8 32.9 54.4 33.2 53.7Z" fill="url(#gb-front)" stroke="#a56c16" stroke-opacity="0.5" stroke-width="0.8" stroke-linejoin="round"/>
+    <path d="M38.4 44.8H51.8" stroke="#fff4c4" stroke-opacity="0.6" stroke-width="1.1" stroke-linecap="round"/>
+  </g>
+
+  <!-- 底层左金条 -->
+  <g>
+    <path d="M11 40.4H29L26.8 43H8.8Z" fill="url(#gb-top)"/>
+    <path d="M26.8 43H29L33 52.2V53.3L31.4 54.8H30L30.8 54.8Z" fill="url(#gb-side)"/>
+    <path d="M8.8 43H26.8L30.8 53.7C31.2 54.4 30.7 54.8 29.9 54.8H7.2C6.4 54.8 5.9 54.4 6.2 53.7Z" fill="url(#gb-front)" stroke="#a56c16" stroke-opacity="0.5" stroke-width="0.8" stroke-linejoin="round"/>
+    <path d="M11.4 44.8H24.8" stroke="#fff4c4" stroke-opacity="0.6" stroke-width="1.1" stroke-linecap="round"/>
+  </g>
+
+  <!-- 顶层主金条 -->
+  <g>
+    <path d="M25 24.8H41L38.8 27.4H22.8Z" fill="url(#gb-top)"/>
+    <path d="M38.8 27.4H41L45.4 40.3V41.3L43.9 42.9H42.6L43.2 42.9Z" fill="url(#gb-side)"/>
+    <path d="M22.8 27.4H38.8L43.2 41.7C43.6 42.6 43 42.9 42.2 42.9H19.4C18.6 42.9 18 42.6 18.4 41.7Z" fill="url(#gb-front)" stroke="#a56c16" stroke-opacity="0.6" stroke-width="0.85" stroke-linejoin="round"/>
+    <path d="M24.2 28.9H32.6L28.8 41.6H20.4Z" fill="#ffffff" fill-opacity="0.14"/>
+    <path d="M25.4 29.3H37" stroke="#fff7d6" stroke-opacity="0.75" stroke-width="1.15" stroke-linecap="round"/>
+    <path d="M20.3 41.8H42" stroke="#8b5a12" stroke-opacity="0.38" stroke-width="0.9" stroke-linecap="round"/>
+    <text x="31.2" y="38.4" text-anchor="middle" font-family="'Segoe UI', 'Arial', sans-serif" font-size="4.3" font-weight="700" letter-spacing="0.25" fill="#8a5712" fill-opacity="0.82">Au 999</text>
+    <path d="M26.2 32.2C26.5 33.9 27.2 34.6 28.9 34.9C27.2 35.2 26.5 35.9 26.2 37.6C25.9 35.9 25.2 35.2 23.5 34.9C25.2 34.6 25.9 33.9 26.2 32.2Z" fill="#fffbe8" fill-opacity="0.9"/>
+  </g>
+
+  <!-- 管家领结 -->
+  <g>
+    <path d="M31.2 15.6L24 11.1C23 10.5 22.2 11.2 22.2 12.2V19.4C22.2 20.4 23 21.1 24 20.5L31.2 16Z" fill="url(#gb-bow)" stroke="#8a5c17" stroke-opacity="0.45" stroke-width="0.6"/>
+    <path d="M32.8 15.6L40 11.1C41 10.5 41.8 11.2 41.8 12.2V19.4C41.8 20.4 41 21.1 40 20.5L32.8 16Z" fill="url(#gb-bow)" stroke="#8a5c17" stroke-opacity="0.45" stroke-width="0.6"/>
+    <rect x="29.5" y="12.1" width="5" height="7" rx="1.7" fill="#f2bd54" stroke="#8a5c17" stroke-opacity="0.5" stroke-width="0.6"/>
+    <path d="M31 13.6H33" stroke="#fff7d8" stroke-opacity="0.85" stroke-width="0.9" stroke-linecap="round"/>
+  </g>
+
+  <!-- 星芒 -->
+  <path d="M52.4 8.4C52.9 11.3 54.1 12.5 57 13C54.1 13.5 52.9 14.7 52.4 17.6C51.9 14.7 50.7 13.5 47.8 13C50.7 12.5 51.9 11.3 52.4 8.4Z" fill="#fff3c9"/>
+  <circle cx="11.2" cy="20.6" r="1.15" fill="#ffd873" fill-opacity="0.9"/>
 </svg>

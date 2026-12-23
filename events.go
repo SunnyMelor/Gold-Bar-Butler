@@ -39,6 +39,12 @@ func (h *EventHub) unsubscribe(c *sseClient) {
 	h.mu.Unlock()
 }
 
+func (h *EventHub) clientCount() int {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return len(h.clients)
+}
+
 func encodeSSE(event string, payload any) []byte {
 	data, err := json.Marshal(payload)
 	if err != nil {
@@ -152,6 +158,8 @@ const socketShimJS = `(function () {
     function MiniSocket() {
         this.listeners = {};
         this.connected = false;
+        this._source = null;
+        this._closed = false;
         this._connect();
     }
 
@@ -189,11 +197,18 @@ const socketShimJS = `(function () {
     };
 
     MiniSocket.prototype._connect = function () {
+        if (this._closed) return;
         if (typeof EventSource === 'undefined') {
             console.warn('This browser does not support SSE; dashboard polling remains available.');
             return;
         }
         var self = this;
+        // Never keep an old stream while reconnecting (for example after a
+        // page is restored from the back/forward cache).
+        if (this._source) {
+            try { this._source.close(); } catch (err) { /* ignore */ }
+            this._source = null;
+        }
         var source = new EventSource('/api/events');
         this._source = source;
         source.onopen = function () {
@@ -228,12 +243,37 @@ const socketShimJS = `(function () {
     };
 
     MiniSocket.prototype.close = function () {
-        if (this._source) this._source.close();
+        this._closed = true;
+        if (this._source) {
+            try { this._source.close(); } catch (err) { /* ignore */ }
+            this._source = null;
+        }
         this.connected = false;
     };
 
-    window.io = function () {
-        return new MiniSocket();
+    MiniSocket.prototype._reconnect = function () {
+        this._closed = false;
+        this._connect();
     };
+
+    var singleton = null;
+    window.io = function () {
+        if (!singleton) singleton = new MiniSocket();
+        return singleton;
+    };
+
+    // Chrome caps HTTP/1.1 connections per host (6). Leaving one SSE stream
+    // behind on every navigation can exhaust that pool: the next page then
+    // waits tens of seconds for an old stream to close before its HTML/assets
+    // can load. Close the stream as soon as the page is left, and reconnect
+    // explicitly when the page is restored from bfcache.
+    if (window.addEventListener) {
+        window.addEventListener('pagehide', function () {
+            if (singleton) singleton.close();
+        });
+        window.addEventListener('pageshow', function (evt) {
+            if (evt && evt.persisted && singleton) singleton._reconnect();
+        });
+    }
 })();
 `

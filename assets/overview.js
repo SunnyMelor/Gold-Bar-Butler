@@ -1,7 +1,7 @@
-/* 主面板 · 简洁总览
-   - 只展示：总金条数 / 总变化 / 封禁账号 / 卡英雄回归 + 金条趋势 / 每日变化 + GitHub 入口
-   - 数据：GET /api/overview?days=7|30|90（无外部图表库、离线可用）
-   - 图表使用内联 SVG（折线/面积 + 柱状），支持悬浮查看与 7/30/90 天切换 */
+/* 主面板 · 今日简报
+   - 数据：GET /api/overview?days=7|30|90（本地聚合，无外部图表库/字体）
+   - 今日游戏日按 03:00 换日；只展示四项指标、今日日程、萌芽摘要与走势图
+   - 完整角色列表在 /accounts，主面板不再渲染角色卡片或分组 */
 (function () {
     'use strict';
 
@@ -10,15 +10,22 @@
     const RANGE_KEY = 'goldManagerOverviewDaysV1';
     const DAY_OPTIONS = [7, 30, 90];
     const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const DAILY_SECONDS = 24 * 3600;
 
     const state = {
         days: readDays(),
         data: null,
         loading: false,
         queued: false,
+        queuedChartsOnly: false,
         loaded: false,
         reqSeq: 0,
         lastSync: null,
+        lastLoadAt: 0,
+        renderedKey: '',
+        clock: null,
+        clockTimer: null,
+        reloadAt: 0,
     };
 
     function readDays() {
@@ -74,24 +81,41 @@
         el.classList.add(n > 0 ? 'is-up' : n < 0 ? 'is-down' : 'is-flat');
     }
 
-    /* ---------- Greeting & sync chrome ---------- */
-    function renderGreeting() {
-        const el = $('#greeting');
-        if (!el) return;
-        let hour = new Date().getHours();
+    function beijingNowParts() {
+        const now = new Date();
         try {
-            const part = new Intl.DateTimeFormat('zh-CN', {
-                timeZone: 'Asia/Shanghai', hour: '2-digit', hourCycle: 'h23',
-            }).formatToParts(new Date()).find(function (p) { return p.type === 'hour'; });
-            if (part) hour = Number(part.value);
-        } catch (_) { /* fall back to local hour */ }
-        let text = '晚上好';
-        if (hour < 5) text = '夜深了';
-        else if (hour < 9) text = '早上好';
-        else if (hour < 12) text = '上午好';
-        else if (hour < 14) text = '中午好';
-        else if (hour < 18) text = '下午好';
-        el.innerHTML = esc(text) + '，<span>Sunny_Melor</span>';
+            const parts = new Intl.DateTimeFormat('zh-CN', {
+                timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+                weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+            }).formatToParts(now);
+            const out = {};
+            parts.forEach(function (p) { out[p.type] = p.value; });
+            return {
+                hour: Number(out.hour),
+                year: Number(out.year),
+                month: Number(out.month),
+                day: Number(out.day),
+            };
+        } catch (_) {
+            return { hour: now.getHours(), year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+        }
+    }
+
+    function renderDateChrome() {
+        const now = beijingNowParts();
+        const dateText = now.year + '年' + now.month + '月' + now.day + '日 ' + WEEKDAYS[new Date(Date.UTC(now.year, now.month - 1, now.day)).getUTCDay()];
+        const today = $('#todayLabel');
+        if (today) today.textContent = dateText;
+        const s = state.data && state.data.schedule;
+        const note = $('#gameDayNote');
+        if (!note) return;
+        if (!s) {
+            note.textContent = '';
+            return;
+        }
+        const isSame = s.game_date === (now.year + '-' + String(now.month).padStart(2, '0') + '-' + String(now.day).padStart(2, '0'));
+        note.textContent = '游戏日 ' + s.game_date_label + (isSame ? '' : '（03:00 刷新前）');
+        note.title = '每日 03:00 换日；每周日 03:00 刷新周本与联盟行动。';
     }
 
     function setSync(ok, text) {
@@ -124,8 +148,10 @@
         }
         const goldHint = $('#kpiGoldHint');
         if (goldHint) {
-            goldHint.textContent = s.active_count + ' 个活动角色' + (s.account_count > s.active_count ? ' · 共 ' + s.account_count + ' 个' : '');
-            goldHint.title = '当前 ' + s.active_count + ' 个活动角色，已封禁的账号不计入总金条。';
+            const bits = [s.active_count + ' 个活动角色'];
+            if (s.account_count > s.active_count) bits.push('共 ' + s.account_count + ' 个角色');
+            goldHint.textContent = bits.join(' · ');
+            goldHint.title = '当前 ' + s.active_count + ' 个活动角色，已封禁的账号不计入总金条；共 ' + s.account_count + ' 个角色。';
         }
 
         const change = $('#kpiChange');
@@ -173,6 +199,199 @@
         }
     }
 
+    /* ---------- Schedule & countdowns ---------- */
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+    function formatCountdown(totalSeconds, withDays) {
+        let sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
+        const days = Math.floor(sec / 86400);
+        sec -= days * 86400;
+        const hours = Math.floor(sec / 3600);
+        sec -= hours * 3600;
+        const mins = Math.floor(sec / 60);
+        const secs = sec - mins * 60;
+        if (withDays && days > 0) return days + '天 ' + pad2(hours) + ':' + pad2(mins) + ':' + pad2(secs);
+        const totalHours = days * 24 + hours;
+        return pad2(totalHours) + ':' + pad2(mins) + ':' + pad2(secs);
+    }
+
+    function tickClock() {
+        if (!state.clock) return;
+        const elapsed = (Date.now() - state.clock.baseAt) / 1000;
+        const dailyLeft = Math.max(0, state.clock.dailyIn - elapsed);
+        const weeklyLeft = Math.max(0, state.clock.weeklyIn - elapsed);
+        const dailyEl = $('#dailyCountdown');
+        const bossEl = $('#weeklyBossCountdown');
+        const allianceEl = $('#allianceCountdown');
+        if (dailyEl) dailyEl.textContent = dailyLeft > 0 ? formatCountdown(dailyLeft, false) : '即将刷新';
+        if (bossEl) bossEl.textContent = weeklyLeft > 0 ? formatCountdown(weeklyLeft, true) : '即将刷新';
+        if (allianceEl) allianceEl.textContent = weeklyLeft > 0 ? formatCountdown(weeklyLeft, true) : '即将刷新';
+        const bar = $('#dailyProgress');
+        if (bar) {
+            const pct = Math.min(100, Math.max(0, ((DAILY_SECONDS - dailyLeft) / DAILY_SECONDS) * 100));
+            bar.style.width = pct.toFixed(2) + '%';
+        }
+        // One quiet reload shortly after a daily/weekly boundary.
+        if (state.loaded && (dailyLeft <= 0 || weeklyLeft <= 0) && Date.now() - state.reloadAt > 5000) {
+            state.reloadAt = Date.now();
+            load(false);
+        }
+    }
+
+    function renderSchedule() {
+        const s = state.data && state.data.schedule;
+        if (!s) return;
+        const setText = function (id, text) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+            return el;
+        };
+        const daily = s.daily || {};
+        setText('dailyGameDate', '游戏日 ' + (s.game_date_label || '—'));
+        setText('dailyName', daily.dungeon || '待确认');
+        setText('dailyHint', (daily.weekday ? daily.weekday + ' · ' : '') + '每天 03:00 换本');
+        setText('dailyNextName', (s.upcoming && s.upcoming[0]) ? s.upcoming[0].dungeon : '—');
+
+        const upcoming = $('#upcomingList');
+        if (upcoming) {
+            const list = Array.isArray(s.upcoming) ? s.upcoming.slice(0, 7) : [];
+            if (!list.length) {
+                upcoming.innerHTML = '<div class="ov-upcoming__loading">未来排期暂时没有数据</div>';
+            } else {
+                upcoming.innerHTML = list.map(function (item) {
+                    const md = String(item.date || '').slice(5).replace('-', '/');
+                    return '<div class="ov-upcoming__item" title="' + esc(item.date_label + ' ' + item.weekday + ' · ' + item.dungeon) + '">' +
+                        '<span class="ov-upcoming__rel">' + esc(item.relative || item.weekday) + '</span>' +
+                        '<span class="ov-upcoming__date">' + esc(md + ' ' + item.weekday) + '</span>' +
+                        '<strong class="ov-upcoming__dungeon">' + esc(item.dungeon) + '</strong>' +
+                        '</div>';
+                }).join('');
+            }
+        }
+
+        const boss = s.weekly_boss || {};
+        const bossName = setText('weeklyBossName', boss.name || '待确认');
+        if (bossName) {
+            bossName.title = boss.next_known && boss.next_name
+                ? '下期：' + boss.next_name + '（周日 03:00 刷新后生效）'
+                : '下期周本待刷新后确认';
+        }
+        setText('bossStage', '本周');
+        const bossNext = $('#weeklyBossNext');
+        if (bossNext) {
+            if (boss.next_known && boss.next_name) {
+                bossNext.innerHTML = '下期：<b>' + esc(boss.next_name) + '</b> · 周日 03:00 刷新后生效。';
+            } else {
+                bossNext.textContent = '下期周本待游戏内刷新后确认；每周日 03:00 准时换新。';
+            }
+        }
+
+        const alliance = s.alliance || {};
+        const allianceName = setText('allianceName', alliance.name || '待确认');
+        if (allianceName) {
+            allianceName.title = alliance.next_known && alliance.next_label
+                ? '下期：' + alliance.next_label + '（' + (alliance.next_stage || '下一期') + '）'
+                : '下期联盟排期以游戏内为准';
+        }
+        setText('allianceStage', alliance.stage || '本周');
+        const allianceNext = $('#allianceNext');
+        if (allianceNext) {
+            if (alliance.next_known && alliance.next_label) {
+                allianceNext.innerHTML = '下周日 03:00 后：<b>' + esc(alliance.next_label) + '</b>（' + esc(alliance.next_stage || '下一期') + '）。持续 7 天，不累积。';
+            } else {
+                allianceNext.textContent = '下期联盟排期以游戏内为准；本期持续 7 天，不累积。';
+            }
+        }
+
+        const rules = $('#scheduleRules');
+        if (rules) {
+            rules.innerHTML = (s.rules || []).map(function (r) {
+                return '<div class="ov-rule-item"><strong>' + esc(r.title) + '</strong><span>' + esc(r.detail) + '</span></div>';
+            }).join('');
+        }
+        const sources = $('#scheduleSources');
+        if (sources) {
+            const links = (s.sources || []).map(function (src) {
+                return '<a href="' + esc(src.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(src.note || '') + '">' + esc(src.label) + '</a>';
+            });
+            sources.innerHTML = '规则参考：' + (links.length ? links.join(' · ') : '游戏内公告') + '。实际刷新时间与奖励规则以游戏内为准。';
+        }
+
+        state.clock = {
+            baseAt: Date.now(),
+            dailyIn: Number(s.next_daily_reset_in_seconds) || 0,
+            weeklyIn: Number(s.next_weekly_reset_in_seconds) || 0,
+        };
+        tickClock();
+    }
+
+    /* ---------- Sprout summary (compact main-panel view) ---------- */
+    function sproutStatusText(sp) {
+        if (!sp) return '';
+        if (sp.status === 'achieved') return '已达成';
+        if (sp.status === 'upcoming') return '还没到起始日';
+        if (sp.status === 'invalid') return '起始日期无效';
+        return '还剩 ' + (Number(sp.remaining) || 0) + ' 天';
+    }
+
+    function renderSprouts() {
+        const host = $('#sproutList');
+        if (!host) return;
+        const list = state.data && Array.isArray(state.data.sprouts) ? state.data.sprouts : [];
+        const badge = $('#sproutCount');
+        const active = list.filter(function (x) {
+            const st = x && x.sprout ? x.sprout.status : '';
+            return st === 'near' || st === 'active' || st === 'upcoming';
+        }).length;
+        if (badge) badge.textContent = list.length ? (active ? active + ' 项进行中' : list.length + ' 项') : '暂无';
+        if (!list.length) {
+            host.innerHTML = '<div class="ov-sprout-empty"><strong>还没有萌芽计划</strong><span>记录一个起始日，这里会显示最近进度。</span></div>';
+            return;
+        }
+        // Keep the main panel quiet: only the two most urgent sprout plans
+        // are listed; /days-tracker remains the place for the full list.
+        const shown = list.slice(0, 2);
+        let html = shown.map(function (item) {
+            const sp = item.sprout || {};
+            const pct = Math.max(0, Math.min(100, Number(sp.progress) || 0));
+            const status = sp.status || 'invalid';
+            let dayHtml;
+            if (status === 'achieved') dayHtml = '<b>已达成</b>';
+            else if (status === 'upcoming') dayHtml = '未开始';
+            else if (status === 'invalid') dayHtml = '日期无效';
+            else dayHtml = '第 <b>' + (Number(sp.day) || 0) + '</b> 天';
+            const meta = status === 'achieved' ? '14 天目标完成' : sproutStatusText(sp);
+            const start = sp.start_date ? '起始 ' + String(sp.start_date).slice(5).replace('-', '/') : '';
+            const name = item.account_name || '未命名角色';
+            const notes = sp.notes ? ' · ' + sp.notes : '';
+            return '<div class="ov-sprout-row is-' + esc(status) + '">' +
+                '<div class="ov-sprout-row__top"><span class="ov-sprout-row__name" title="' + esc(name + notes) + '">' + esc(name) + '</span><span class="ov-sprout-row__day">' + dayHtml + '</span></div>' +
+                '<div class="ov-sprout-row__bar"><i style="width:' + pct + '%"></i></div>' +
+                '<div class="ov-sprout-row__meta"><span>' + esc(meta) + '</span><span>' + esc(start) + '</span></div>' +
+                '</div>';
+        }).join('');
+        if (list.length > shown.length) {
+            html += '<div class="ov-sprout-more">另有 ' + (list.length - shown.length) + ' 项在萌芽计划中，点下方查看全部。</div>';
+        }
+        host.innerHTML = html;
+    }
+
+    /* ---------- Chart helpers that are not geometry ---------- */
+    function emptyHtml(kind, message, retry) {
+        const icon = kind === 'error' ? 'alert' : 'activity';
+        return '<div class="ov-empty">' +
+            '<span class="ov-empty__icon" aria-hidden="true" data-icon="' + icon + '"></span>' +
+            '<strong>' + esc(kind === 'error' ? '概览数据加载失败' : '还没有金条记录') + '</strong>' +
+            '<span>' + esc(message || (kind === 'error' ? '请确认本地服务正在运行。' : '聚焦游戏窗口按 F9 识别一次金条，这里就会出现走势。')) + '</span>' +
+            (retry ? '<button type="button" class="ov-retry" data-ov-retry="1">' + GB.icon('refresh') + '重新加载</button>' : '') +
+            '</div>';
+    }
+
+    function tooltipHtml(point, rows) {
+        return '<div class="ov-tooltip__date">' + esc(point.date) + ' ' + esc(weekdayOf(point.date)) + '</div>' + rows;
+    }
+
+
     /* ---------- Chart geometry helpers ---------- */
     function niceDomain(min, max) {
         let lo = Number(min) || 0;
@@ -206,20 +425,6 @@
 
     function chartWidth(host, fallback) {
         return Math.max(220, Math.round(host.clientWidth || fallback || 680));
-    }
-
-    function emptyHtml(kind, message, retry) {
-        const icon = kind === 'error' ? 'alert' : 'activity';
-        return '<div class="ov-empty">' +
-            '<span class="ov-empty__icon" aria-hidden="true" data-icon="' + icon + '"></span>' +
-            '<strong>' + esc(kind === 'error' ? '概览数据加载失败' : '还没有金条记录') + '</strong>' +
-            '<span>' + esc(message || (kind === 'error' ? '请确认本地服务正在运行。' : '聚焦游戏窗口按 F9 识别一次金条，这里就会出现走势。')) + '</span>' +
-            (retry ? '<button type="button" class="ov-retry" data-ov-retry="1">' + GB.icon('refresh') + '重新加载</button>' : '') +
-            '</div>';
-    }
-
-    function tooltipHtml(point, rows) {
-        return '<div class="ov-tooltip__date">' + esc(point.date) + ' ' + esc(weekdayOf(point.date)) + '</div>' + rows;
     }
 
     /* ---------- Gold total line chart ---------- */
@@ -359,7 +564,7 @@
         if (!host) return;
         const width = chartWidth(host, 330);
         const compact = width < 300;
-        const height = compact ? 146 : 156;
+        const height = compact ? 176 : 238;
         const pad = { top: 12, right: 6, bottom: 24, left: compact ? 42 : 46 };
         const plotW = width - pad.left - pad.right;
         const plotH = height - pad.top - pad.bottom;
@@ -530,7 +735,7 @@
                 (s.last_update ? ' · 最近记录 ' + s.last_update : '');
         }
         const ver = $('#ovVersion');
-        if (ver) ver.textContent = '金条管家 v' + (data.version || '1.4');
+        if (ver) ver.textContent = '金条管家 v' + (data.version || '1.5');
     }
 
     function renderRange() {
@@ -541,11 +746,42 @@
         });
     }
 
-    function render() {
+    // Everything that changes the visible snapshot except the ticking
+    // countdown values. Keeping this key means an unchanged 30-second poll or
+    // SSE event does not rebuild any DOM at all.
+    function viewKey(data) {
+        if (!data) return '';
+        const s = data.schedule || {};
+        const boss = s.weekly_boss || {};
+        const alliance = s.alliance || {};
+        return JSON.stringify([
+            data.days, data.summary, data.gold_trend, data.sprouts,
+            s.game_date, s.game_date_label, s.daily, s.upcoming,
+            [boss.name, boss.next_name, boss.next_known, boss.reset_at],
+            [alliance.name, alliance.stage, alliance.next_name, alliance.next_known, alliance.next_label, alliance.next_stage],
+            s.rules, s.sources,
+        ]);
+    }
+
+    function applyClock() {
+        const s = state.data && state.data.schedule;
+        if (!s) return;
+        state.clock = {
+            baseAt: Date.now(),
+            dailyIn: Number(s.next_daily_reset_in_seconds) || 0,
+            weeklyIn: Number(s.next_weekly_reset_in_seconds) || 0,
+        };
+        tickClock();
+    }
+
+    function renderAll() {
         renderRange();
         renderSummary();
+        renderSchedule();
+        renderSprouts();
         renderCharts();
         renderFooter();
+        renderDateChrome();
     }
 
     function renderLoadError(err) {
@@ -573,11 +809,23 @@
         const hintEl = $('#chartHint'); if (hintEl) hintEl.textContent = '加载失败';
         const sumEl = $('#dailySum'); if (sumEl) { sumEl.textContent = '—'; sumEl.className = 'ov-mini-sum'; }
         const foot = $('#ovFootMeta'); if (foot) foot.textContent = '概览数据加载失败 · 请确认本地服务正在运行';
+        const name = $('#dailyName'); if (name) name.textContent = '暂时无法读取日程';
+        const upcoming = $('#upcomingList'); if (upcoming) upcoming.innerHTML = '<div class="ov-upcoming__loading">每日排期暂时无法读取</div>';
+        const sproutList = $('#sproutList');
+        if (sproutList) sproutList.innerHTML = '<div class="ov-sprout-empty"><strong>萌芽计划暂时无法读取</strong><span>请确认本地服务正在运行后重试。</span></div>';
+        const sproutCount = $('#sproutCount'); if (sproutCount) sproutCount.textContent = '—';
+        const clockEls = ['dailyCountdown', 'weeklyBossCountdown', 'allianceCountdown'];
+        clockEls.forEach(function (id) { const el = document.getElementById(id); if (el) el.textContent = '—'; });
     }
 
     /* ---------- Loading ---------- */
-    async function load(force) {
-        if (state.loading) { state.queued = true; return; }
+    async function load(force, options) {
+        const chartsOnly = !!(options && options.chartsOnly);
+        if (state.loading) {
+            state.queued = true;
+            state.queuedChartsOnly = state.queuedChartsOnly || chartsOnly;
+            return;
+        }
         state.loading = true;
         const seq = ++state.reqSeq;
         const days = state.days;
@@ -586,15 +834,52 @@
         try {
             const data = await GB.api('/api/overview?days=' + encodeURIComponent(days));
             if (seq !== state.reqSeq || days !== state.days) return;
+            const key = viewKey(data);
+            const changed = key !== state.renderedKey;
             state.data = data;
             state.loaded = true;
             state.lastSync = new Date();
+            state.lastLoadAt = Date.now();
             setSync(true);
-            render();
+            if (chartsOnly) {
+                // Range switching must only touch the chart card; KPI cards,
+                // schedule and sprout summary are independent of the range.
+                if (changed) {
+                    state.renderedKey = key;
+                    renderAll();
+                } else {
+                    renderRange();
+                    renderCharts();
+                    renderFooter();
+                    applyClock();
+                }
+            } else if (changed) {
+                state.renderedKey = key;
+                renderAll();
+            } else if (force) {
+                // Manual refresh of unchanged data: redraw charts, keep the
+                // rest of the DOM untouched (only the sync label changes).
+                renderRange();
+                renderCharts();
+                renderFooter();
+                applyClock();
+            } else {
+                // Unchanged background poll: only move the countdown clock.
+                renderRange();
+                renderFooter();
+                applyClock();
+            }
         } catch (err) {
             if (seq !== state.reqSeq || days !== state.days) return;
             setSync(false, '同步失败');
             console.error('overview load failed', err);
+            if (chartsOnly && state.data && state.data.days) {
+                // Keep the active range and the chart in sync if the switch
+                // request failed; the next manual retry can try again.
+                state.days = state.data.days;
+                writeDays();
+                renderRange();
+            }
             if (!state.loaded) renderLoadError(err);
             else if (force) GB.toast((err && err.message) || '刷新概览失败', 'error');
         } finally {
@@ -603,7 +888,9 @@
                 setLoadingBusy(false);
                 if (state.queued) {
                     state.queued = false;
-                    setTimeout(function () { load(false); }, 60);
+                    const queuedChartsOnly = state.queuedChartsOnly;
+                    state.queuedChartsOnly = false;
+                    setTimeout(function () { load(false, { chartsOnly: queuedChartsOnly }); }, 30);
                 }
             }
         }
@@ -623,7 +910,7 @@
             state.days = days;
             writeDays();
             renderRange();
-            load(true);
+            load(true, { chartsOnly: true });
         });
 
         document.addEventListener('click', function (e) {
@@ -631,28 +918,38 @@
             if (retry) load(true);
         });
 
-        const schedule = GB.debounce(function () { load(false); }, 180);
+        // Coalesce bursts of OCR/update events into one reload, and ignore
+        // them while hidden or already loading.
+        const schedule = GB.debounce(function () {
+            if (document.visibilityState !== 'visible' || !state.loaded || state.loading) return;
+            load(false);
+        }, 250);
         GB.realtime.on('data_updated', schedule);
         GB.realtime.on('update_single_account', schedule);
-        GB.realtime.on('connect', function () { if (state.loaded) schedule(); });
+        // The initial SSE connect fires right after the first fetch; only
+        // re-fetch there if the page's snapshot is already a few seconds old.
+        GB.realtime.on('connect', function () {
+            if (state.loaded && Date.now() - state.lastLoadAt > 5000) schedule();
+        });
 
         document.addEventListener('visibilitychange', function () {
-            if (document.visibilityState === 'visible' && state.loaded) load(false);
+            if (document.visibilityState === 'visible' && state.loaded && Date.now() - state.lastLoadAt > 2000) load(false);
         });
         window.addEventListener('resize', GB.debounce(function () {
             if (state.data) renderCharts();
-        }, 160));
+        }, 120));
         setInterval(function () {
-            if (document.visibilityState === 'visible' && state.loaded) load(false);
+            if (document.visibilityState === 'visible' && state.loaded && !state.loading) load(false);
         }, 30000);
-        setInterval(renderGreeting, 60000);
+        setInterval(function () { renderDateChrome(); }, 60000);
     }
 
     function init() {
         hydrateIcons();
-        renderGreeting();
+        renderDateChrome();
         renderRange();
         bindEvents();
+        if (!state.clockTimer) state.clockTimer = setInterval(tickClock, 1000);
         load(true);
     }
 

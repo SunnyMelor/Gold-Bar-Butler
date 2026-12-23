@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>try{var t=localStorage.getItem('gb_theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
-    <title>金条管家 v1.4 - 英雄回归</title>
+    <title>金条管家 v1.5 - 英雄回归</title>
     <link rel="stylesheet" href="/assets/app.css">
     <link rel="stylesheet" href="/assets/hero-return.css">
     <link rel="stylesheet" href="/assets/theme.css">
@@ -20,7 +20,7 @@
             <nav class="side-nav" id="app-nav" aria-label="主导航"></nav>
             <div class="sidebar__foot">
                 <div class="service-pill" id="servicePill"><span class="dot"></span><span id="serviceText">本地服务运行中</span></div>
-                <div class="sidebar__meta">v1.4 · 本地数据 · 离线可用</div>
+                <div class="sidebar__meta">v1.5 · 本地数据 · 离线可用</div>
             </div>
         </aside>
 
@@ -137,7 +137,7 @@
                             <div class="empty-state">
                                 <div class="empty-state__icon" data-icon="heart"></div>
                                 <h3>还没有在追踪的回归角色</h3>
-                                <p>在「开始卡回归」区搜索角色或服务器，点「开始卡回归」就会开始 15 天倒计时。进度、满 15 天提醒和 7 天双倍周积分 3+3+6 计划都会集中显示在本页。</p>
+                                <p>在「开始卡回归」区搜索角色、账号或服务器，点「开始卡回归」就会开始 15 天倒计时。进度、满 15 天提醒和 7 天双倍周积分 3+3+6 计划都会集中显示在本页。</p>
                                 <p class="hero-empty__actions"><a class="btn btn-primary" href="#startHeroSection" data-jump-start><span data-icon="plus"></span>开始卡回归</a></p>
                             </div>
                         </div>
@@ -149,10 +149,10 @@
                                 <h2 id="startHeroTitle"><span class="head-icon head-icon--gold" data-icon="plus"></span>开始卡回归</h2>
                                 <span class="badge badge--gold start-count" id="startCountBadge">—</span>
                             </div>
-                            <p class="start-hint">搜索未追踪的角色或服务器，点「开始卡回归」即写入 15 天倒计时，无需到其他页面操作。满 15 天前请勿登录该账号。</p>
+                            <p class="start-hint">搜索未追踪的角色、账号或服务器，点「开始卡回归」即写入 15 天倒计时，无需到其他页面操作。满 15 天前请勿登录该账号。</p>
                             <div class="start-search">
                                 <span class="start-search__icon" data-icon="search" aria-hidden="true"></span>
-                                <input class="input start-search__input" id="startSearch" type="search" placeholder="搜索角色名 / 服务器…" autocomplete="off" spellcheck="false" aria-label="搜索未追踪的角色或服务器">
+                                <input class="input start-search__input" id="startSearch" type="search" placeholder="搜索角色名 / 账号 / 服务器…" autocomplete="off" spellcheck="false" aria-label="搜索未追踪的角色、账号或服务器">
                                 <button type="button" class="start-search__clear hidden" id="startSearchClear" aria-label="清空搜索" title="清空搜索"><span data-icon="x"></span></button>
                             </div>
                             <div class="start-meta" id="startMeta" aria-live="polite">正在读取未追踪角色…</div>
@@ -168,7 +168,7 @@
                                 <span class="badge badge--gold">7 天模式</span>
                             </div>
                             <ol class="rule-list">
-                                <li><strong>在本页开始卡回归</strong><span>在「开始卡回归」区搜索角色或服务器，点角色右侧的「开始卡回归」即开始 15 天倒计时，无需到其他页面操作。识别金条不会自动开始或自动加入。</span></li>
+                                <li><strong>在本页开始卡回归</strong><span>在「开始卡回归」区搜索角色、账号或服务器，点角色右侧的「开始卡回归」即开始 15 天倒计时，无需到其他页面操作。识别金条不会自动开始或自动加入。</span></li>
                                 <li><strong>连续离线 15 天</strong><span>从点击时刻开始计时，显示已卡天数 / 还剩几天卡完回归。满 15 天前请不要登录该账号；满 15 天后卡片会变为「可登录激活」，并进入顶部卡点提醒。</span></li>
                                 <li><strong>满 15 天后登录激活 · 记录双倍窗口</strong><span>登录游戏触发英雄回归，激活后持续 <strong>7 天</strong>。登录后来本页点「结束卡回归」= 已登录回归：会记录 7 天双倍窗口起点（按日期 +7 天 03:00 结束）。未满 15 天点「结束卡回归」只是取消计时，不会开双倍窗口。</span></li>
                                 <li><strong>完成周常 · 自动计入 3+3+6</strong><span>已满 15 天或处于 7 天双倍窗口内时，在本页追踪卡片 / 计划项（或角色列表）点「完成周常」会自动计入 3+3+6；未满 15 天时完成周常不会自动计入。结束卡回归这一步本身不会自动记 336。</span></li>

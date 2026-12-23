@@ -102,11 +102,11 @@ func TestTaskRegistryDefaultsAndMeta(t *testing.T) {
 	}
 	body := decodeJSONMap(t, rec)
 	assertKeys(t, body, "version", "tasks", "hero_return_days", "nav")
-	if mustStr(t, body, "version") != "1.4.0-go" {
+	if mustStr(t, body, "version") != "1.5.0-go" {
 		t.Fatalf("version = %q", mustStr(t, body, "version"))
 	}
-	if appVersion != "1.4.0-go" {
-		t.Fatalf("appVersion = %q, want 1.4.0-go", appVersion)
+	if appVersion != "1.5.0-go" {
+		t.Fatalf("appVersion = %q, want 1.5.0-go", appVersion)
 	}
 	if mustInt(t, body, "hero_return_days") != HeroReturnDays || HeroReturnDays != 15 {
 		t.Fatalf("hero_return_days = %v, HeroReturnDays=%d", body["hero_return_days"], HeroReturnDays)

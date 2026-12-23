@@ -661,7 +661,10 @@ func (a *App) handleAutoResetLog(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) handleStatus(w http.ResponseWriter, r *http.Request) {
 	_, err := os.Stat(a.dbPath)
-	writeJSON(w, http.StatusOK, map[string]any{"is_initialized": err == nil})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"is_initialized": err == nil,
+		"sse_clients":    a.hub.clientCount(),
+	})
 }
 
 // ---------------------------------------------------------------------------
@@ -929,7 +932,7 @@ func runServer(baseDir string, dbPath string, port int) int {
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	logger.Info("金条管家 v1.4 服务器启动")
+	logger.Info("金条管家 v1.5 服务器启动")
 	logger.Infof("仪表板: http://localhost:%d", port)
 	logger.Infof("历史记录: http://localhost:%d/history", port)
 	logger.Info("使用标准多线程服务器启动...")

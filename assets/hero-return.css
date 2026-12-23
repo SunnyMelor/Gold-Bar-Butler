@@ -81,6 +81,29 @@ html[data-theme] .manual-kpi--combo.has-due .kpi__icon { box-shadow: 0 0 0 5px v
 }
 .hero-name-chip.is-ready { background: #f0fdf8; border-color: #bbf7e0; color: #076e47; }
 .hero-name-chip.is-ready .hero-name-chip__state { border-left-color: #bbf7e0; }
+/* 「账号」小胶囊：紧跟角色名，不挤压后面的状态文字；没有账号时明确显示「账号未填」。 */
+.hero-name-chip__account {
+    margin-left: 4px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: #ece8fd;
+    color: #3215a8;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.hero-name-chip__account b { color: inherit; font-weight: 700; }
+.hero-name-chip.is-ready .hero-name-chip__account { background: #d9f3e7; color: #076e47; }
+.hero-name-chip__account.is-empty { background: transparent; border-color: #b9b3d8; border-style: dashed; color: #5c5c78; font-weight: 600; }
+.hero-name-chip.is-ready .hero-name-chip__account.is-empty { border-color: #9ed9c3; color: #3c6a5a; }
+html[data-theme="dark"] .hero-name-chip__account { background: rgba(127, 90, 240, 0.26); color: #e2dcff; }
+html[data-theme="dark"] .hero-name-chip.is-ready .hero-name-chip__account { background: rgba(44, 182, 125, 0.2); color: #a7f3d5; }
+html[data-theme="dark"] .hero-name-chip__account.is-empty { background: transparent; border-color: var(--border-strong); color: var(--muted); }
+html[data-theme="dark"] .hero-name-chip.is-ready .hero-name-chip__account.is-empty { border-color: rgba(44, 182, 125, 0.42); color: #9dc9b8; }
 
 /* --------------------------------------------------------------------------
    3. 布局：主列（追踪卡片）+ 侧栏（开始卡回归 / 规则）
@@ -117,7 +140,7 @@ html[data-theme] .manual-kpi--combo.has-due .kpi__icon { box-shadow: 0 0 0 5px v
 .manual-card {
     position: relative;
     overflow: hidden;
-    padding: 14px 14px 12px;
+    padding: 12px 13px 11px;
     border-radius: 13px;
     border: 1px solid var(--border);
     box-shadow: var(--shadow-xs);
@@ -142,27 +165,26 @@ html[data-theme="light"] .manual-grid .manual-card.is-ready:hover { border-color
 .manual-card.is-counting:hover { border-color: #5e3de1; }
 .manual-card.is-ready:hover { border-color: #86efc7; }
 
-.manual-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; flex-wrap: wrap; }
+.manual-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .manual-card__title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .manual-card__title strong { color: #171326; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.4; }
 .manual-card__server { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
 .manual-card__server svg { width: 11px; height: 11px; }
-.manual-card__numbers { margin-top: 11px; color: #3215a8; font-size: 11.5px; line-height: 1.45; }
+.manual-card__numbers { margin-top: 8px; color: #3215a8; font-size: 11px; line-height: 1.4; }
 .manual-card.is-ready .manual-card__numbers { color: #076e47; }
-.manual-card__numbers strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.manual-card__numbers strong { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
 /* 进度条基类原先只在 dashboard.css 里，现迁入本页，保证本页独立可用的进度条。 */
 .hero-return-progress { height: 6px; margin-top: 7px; border-radius: 99px; background: #cfc7f1; overflow: hidden; }
 .hero-return-progress > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5935e9, #5935e9); transition: width 0.25s ease; }
-.manual-card__bar { margin-top: 7px; height: 7px; }
+.manual-card__bar { margin-top: 6px; height: 7px; }
 .manual-card.is-ready .hero-return-progress { background: #d8f3e9; }
 .manual-card.is-ready .hero-return-progress > i { background: linear-gradient(90deg, #10b978, #34d396); }
 
-.manual-card__meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; color: var(--muted); font-size: 10.5px; line-height: 1.5; }
-.manual-card__hint { display: flex; align-items: flex-start; gap: 5px; margin-top: 8px; color: #3f2a92; font-size: 11px; line-height: 1.55; }
-.manual-card.is-ready .manual-card__hint { color: #367a60; }
-.manual-card__hint svg { width: 13px; height: 13px; margin-top: 1px; flex: 0 0 auto; }
-.manual-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 11px; }
+/* 时间信息固定为一行：短日期（MM-DD HH:mm）单行省略，完整时间在 title/tooltip 中。 */
+.manual-card__meta { margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.manual-card__meta strong { color: var(--text-2); font-weight: 600; }
+.manual-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .manual-card__actions .btn { min-height: 30px; height: 30px; font-size: 11px; }
 .manual-card__actions .btn svg { width: 12px; height: 12px; }
 .manual-card__end { margin-left: auto; color: var(--text-2); }
@@ -193,6 +215,63 @@ button.manual-card__server {
 }
 button.manual-card__server:hover { color: var(--primary); }
 button.manual-card__server:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(89, 53, 233, 0.24); }
+
+/* 追踪卡片「账号」：角色名下方独立一行，显著但不抢进度信息的层级。 */
+.manual-card__account {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-top: 7px;
+    padding: 4px 8px;
+    border: 1px solid var(--gold-border);
+    border-radius: 9px;
+    background: var(--surface);
+    line-height: 1.45;
+}
+.manual-card.is-ready .manual-card__account { border-color: #b7e8d6; }
+.manual-card__account.is-empty { border-style: dashed; }
+.manual-card__account-label {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #ece8fd;
+    color: #3215a8;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+.manual-card__account-label svg { width: 11px; height: 11px; }
+.manual-card.is-ready .manual-card__account-label { background: #e7f8f0; color: #076e47; }
+.manual-card__account-value {
+    min-width: 0;
+    color: var(--heading);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.manual-card__account-empty {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.manual-card__account-empty svg { width: 13px; height: 13px; flex: 0 0 auto; }
+html[data-theme="dark"] .manual-card__account { border-color: rgba(127, 90, 240, 0.32); background: rgba(17, 16, 22, 0.55); }
+html[data-theme="dark"] .manual-card.is-ready .manual-card__account { border-color: rgba(44, 182, 125, 0.32); background: rgba(13, 25, 20, 0.55); }
+html[data-theme="dark"] .manual-card__account-label { background: rgba(127, 90, 240, 0.24); color: #d5ccff; }
+html[data-theme="dark"] .manual-card.is-ready .manual-card__account-label { background: rgba(44, 182, 125, 0.2); color: #a7f3d5; }
 
 /* 空态 */
 .hero-empty__actions { margin-top: 10px; }
@@ -251,6 +330,46 @@ button.manual-card__server:focus-visible { outline: none; box-shadow: 0 0 0 3px 
 .start-item__server { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 10.5px; min-width: 0; flex-wrap: wrap; }
 .start-item__server.is-merged { color: var(--text-2); }
 .start-item__server svg { width: 11px; height: 11px; }
+/* 未追踪列表「账号」：与服务器放在同一行，随行换行，不挤压名称与「开始卡回归」按钮。 */
+.start-item__account {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-width: 0;
+    max-width: 100%;
+    color: var(--text-2);
+    font-size: 10.5px;
+    line-height: 1.5;
+}
+.start-item__account-label {
+    flex: 0 0 auto;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: #ece8fd;
+    color: #3215a8;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.75;
+}
+.start-item__account b {
+    min-width: 0;
+    color: #3f2a92;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.start-item__account.is-empty {
+    padding: 0 4px;
+    border: 1px dashed #b9b3d8;
+    border-radius: 4px;
+    color: #5c5c78;
+    font-weight: 600;
+    line-height: 1.6;
+}
+html[data-theme="dark"] .start-item__account-label { background: rgba(127, 90, 240, 0.24); color: #d5ccff; }
+html[data-theme="dark"] .start-item__account b { color: #e2dcff; }
+html[data-theme="dark"] .start-item__account.is-empty { border-color: var(--border-strong); color: var(--muted); }
 .start-item__btn { flex: 0 0 auto; min-height: 28px; height: 28px; padding: 0 8px; font-size: 11px; gap: 4px; border-radius: 8px; }
 .start-item__btn svg { width: 12px; height: 12px; }
 .start-item__btn.is-busy { opacity: 0.72; }
@@ -350,6 +469,29 @@ button.manual-card__server:focus-visible { outline: none; box-shadow: 0 0 0 3px 
 .combo-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text-2); font-size: 11px; line-height: 1.6; white-space: nowrap; }
 .combo-chip strong { color: var(--text); font-weight: 600; }
 .combo-chip span { color: var(--muted); font-size: 10px; }
+/* 3+3+6 名单（到期提醒 / 周日专场 / 仅一次）里紧跟角色名的「账号」小胶囊。 */
+.combo-chip__account {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0 4px;
+    border: 1px solid #d5cdf7;
+    border-radius: 4px;
+    background: #ece8fd;
+    color: #3215a8;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.combo-chip__account b { color: inherit; font-weight: 700; }
+.combo-chip__account.is-empty { background: transparent; border-style: dashed; border-color: #b9b3d8; color: #5c5c78; }
+html[data-theme="dark"] .combo-chip__account { border-color: rgba(127, 90, 240, 0.38); background: rgba(127, 90, 240, 0.22); color: #d5ccff; }
+html[data-theme="dark"] .combo-chip__account.is-empty { border-color: var(--border-strong); background: transparent; color: var(--muted); }
 
 .combo-special { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
 .combo-special.hidden { display: none; }
@@ -373,10 +515,51 @@ button.manual-card__server:focus-visible { outline: none; box-shadow: 0 0 0 3px 
 .combo-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
 .combo-item { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
 .combo-item.is-due { border-color: #5935e9; background: linear-gradient(90deg, #faf9fe, #f1eefd); box-shadow: inset 3px 0 0 #5935e9; }
-.combo-item__who { min-width: 120px; display: flex; flex-direction: column; gap: 2px; }
-.combo-item__name { color: var(--text); font-size: 13px; }
+.combo-item__who { min-width: 120px; max-width: 100%; display: flex; flex-direction: column; gap: 2px; }
+.combo-item__name { color: var(--text); font-size: 13px; overflow-wrap: anywhere; word-break: break-word; }
 .combo-item__server { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; color: var(--muted); font-size: 10.5px; }
 .combo-item__server svg { width: 11px; height: 11px; }
+/* 计划条目「账号」：与服务器同一行；空间不够时在条目内换行，不挤压右侧状态与操作按钮。 */
+.combo-item__sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; max-width: 100%; }
+.combo-item__account {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-width: 0;
+    max-width: 100%;
+    color: var(--text-2);
+    font-size: 10.5px;
+    line-height: 1.5;
+}
+.combo-item__account-label {
+    flex: 0 0 auto;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: #ece8fd;
+    color: #3215a8;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.75;
+}
+.combo-item__account b {
+    min-width: 0;
+    color: #3f2a92;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.combo-item__account.is-empty {
+    padding: 0 4px;
+    border: 1px dashed #b9b3d8;
+    border-radius: 4px;
+    color: #5c5c78;
+    font-weight: 600;
+    line-height: 1.6;
+}
+html[data-theme="dark"] .combo-item__account-label { background: rgba(127, 90, 240, 0.24); color: #d5ccff; }
+html[data-theme="dark"] .combo-item__account b { color: #e2dcff; }
+html[data-theme="dark"] .combo-item__account.is-empty { border-color: var(--border-strong); color: var(--muted); }
 .combo-item__when { flex: 1 1 260px; min-width: 0; }
 .combo-item__next { color: var(--text-2); font-size: 11.5px; }
 .combo-item__next strong { color: var(--text); font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -421,6 +604,9 @@ button.manual-card__server:focus-visible { outline: none; box-shadow: 0 0 0 3px 
 .combo-pending__label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 .combo-pending__label svg { width: 13px; height: 13px; color: var(--gold); }
 .combo-pending__name { padding: 1px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-soft); color: var(--text-2); font-size: 10.5px; }
+.combo-pending__account { margin-left: 4px; padding-left: 4px; border-left: 1px solid var(--border); color: #3215a8; font-size: 10px; font-weight: 700; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+.combo-pending__account.is-empty { color: var(--muted); font-weight: 600; }
+html[data-theme="dark"] .combo-pending__account { color: #d5ccff; }
 .combo-pending__hint { display: block; color: var(--muted); font-size: 10px; }
 
 /* ----- dark：3+3+6 面板硬编码浅底的覆盖（theme.css 没有 combo 规则） ----- */
@@ -487,6 +673,7 @@ html[data-theme="dark"] .combo-special__block.is-return .combo-chip span { color
     .combo-legend__note { margin-left: 0; }
     .combo-item__actions { margin-left: 0; }
     .combo-item__when { flex-basis: 100%; }
+    .combo-item__who { max-width: 100%; }
     .combo-auto-pill { align-self: flex-start; }
     .combo-special__title { font-size: 11.5px; }
     .combo-chip { white-space: normal; }
@@ -499,8 +686,10 @@ html[data-theme="dark"] .combo-special__block.is-return .combo-chip span { color
     .hero-alert__list { max-height: 46vh; padding-right: 2px; }
     .hero-alert__actions { padding-left: 48px; }
     .manual-card__actions .btn { font-size: 10.5px; padding: 0 8px; }
+    .manual-card__account { padding: 4px 7px; gap: 5px; }
     .start-item { padding: 8px 8px; gap: 6px; }
     .start-item__btn { padding: 0 7px; }
+    .start-item__account { max-width: 100%; }
     .combo-panel__summary { padding-left: 0; }
     .combo-legend { font-size: 10px; }
     .combo-legend__total { margin-left: 0; }

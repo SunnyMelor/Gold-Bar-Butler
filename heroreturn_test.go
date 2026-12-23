@@ -1237,7 +1237,7 @@ func TestDashboardStateAggregateAndSideEffects(t *testing.T) {
 	}
 
 	meta := mustObject(t, state["meta"], "meta")
-	if mustStr(t, meta, "version") != "1.4.0-go" || mustInt(t, meta, "hero_return_days") != 15 ||
+	if mustStr(t, meta, "version") != "1.5.0-go" || mustInt(t, meta, "hero_return_days") != 15 ||
 		len(mustArray(t, meta["tasks"], "meta.tasks")) != 4 || len(mustArray(t, meta["nav"], "meta.nav")) != 6 {
 		t.Fatalf("meta = %v", meta)
 	}
