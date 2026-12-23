@@ -464,10 +464,11 @@ func startDetachedProcess(exe string, args []string) error {
 	if dir := filepath.Dir(exe); dir != "" && dir != "." {
 		cmd.Dir = dir
 	}
-	// The known browsers are GUI-subsystem executables, so CREATE_NO_WINDOW is
-	// ignored by them; it only prevents a console window if a custom handler
-	// points at a console wrapper.
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+	// startDetachedProcess is only called for known GUI browsers (Chromium /
+	// Firefox families). Do not pass HideWindow / CREATE_NO_WINDOW here: a
+	// cold-started browser may honour SW_HIDE from STARTUPINFO and open its
+	// first window invisibly. Let the browser choose its normal show state;
+	// unknown handlers go through ShellExecute instead of this path.
 	if err := cmd.Start(); err != nil {
 		return err
 	}
